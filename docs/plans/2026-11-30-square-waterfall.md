@@ -14,3 +14,13 @@
 Debug 和 AndroidTest 构建通过。三个去重设备用例全部通过，普通尺寸执行三项，320dp 两倍字执行两项。实际服装照片的 3:4、1:1 封面在普通尺寸的瀑布流分列显示，较短列接续下一张卡片。测试还覆盖固定栏、滚动中双向切换、详情返回锚点、分类与店铺筛选、金额隐藏、筛选无结果以及真实 IME。测试目录复制了少量公开动态以形成长列表，未写入服务端。
 
 [普通尺寸七皮肤浅暗实拍](../visuals/2026-11-30-square-waterfall/normal-seven-skins.jpg)、[320dp 两倍字七皮肤浅暗实拍](../visuals/2026-11-30-square-waterfall/small-seven-skins.jpg)、[小屏真实键盘与搜索空态](../visuals/2026-11-30-square-waterfall/small-search-ime.jpg)。
+
+## 正式包验收
+
+以 2.78.14 原签名正式包为起点，在独立模拟器设置古典皮肤后覆盖安装 2.79.0。切换前两次冷启动均为网格，原设置文件摘要保持一致。实拍现货服装并滚动后重新打开菜单，确认固定栏仍可操作。第三次冷启动保留瀑布流，DataStore 原有皮肤值仍在。两次正常启动时分别核对已缓存的公开目录和实际广场入口。
+
+[正式版展示菜单](../visuals/2026-11-30-square-waterfall/official-mode-menu.jpg)、[正式版瀑布流](../visuals/2026-11-30-square-waterfall/official-waterfall.jpg)、[正式版滚动后](../visuals/2026-11-30-square-waterfall/official-waterfall-after-swipe.jpg)。
+
+2.79.0／171 的源码和版本标签指向 `71007e67`。提交归档独立构建原签名 Release，lintVital、37 项素材、24 项旧图资源及构建产物核验通过。GitHub 和 Gitee 同一 APK 的匿名完整下载、SHA-256 和 HEAD 均通过。Gitee 匿名查询与 App 内「检查更新」均确认最新正式版为 2.79.0。配额处理仅清理最旧的 Gitee 2.78.2 APK，[清理回执](../gitee-apk-cleanup-2.78.2-2026-11-30.json)。
+
+两个任务模拟器均已保存快照并退出。正式验收中途重新启动过原 AVD 并保留资料。结束时两次宿主退出码均为 134，验收结果与宿主状态详见[发布回执](../square-waterfall-release-2.79.0-verification.json)。

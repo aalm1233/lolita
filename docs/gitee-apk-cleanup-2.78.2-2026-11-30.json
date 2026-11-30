@@ -1,0 +1,15 @@
+{
+  "tag": "v2.78.2",
+  "release_id": 1283829,
+  "attachment_id": 3624371,
+  "name": "lolita-2.78.2.apk",
+  "bytes": 84021653,
+  "sha256": "86522f25529d0c49a74571aedbe277d7b112c521a2f85e62a7094dd44407d590",
+  "authorization": "2026-10-28 ongoing necessary oldest Gitee APK quota cleanup",
+  "new_source_commit": "71007e67d64081c36363f1ece7529d66903ebbd3",
+  "at_utc": "2026-11-30T06:47:20.490393+00:00",
+  "github_fresh_anonymous_full_download_verified": true,
+  "three_complete_local_copies_verified": true,
+  "http_status": 204,
+  "old_release_and_checksum_retained": true
+}

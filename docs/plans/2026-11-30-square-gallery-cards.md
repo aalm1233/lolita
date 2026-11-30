@@ -5,3 +5,19 @@
 [图片内文字主稿](../visuals/2026-11-30-square-gallery-cards/artist/story.svg)、[七皮肤浅色](../visuals/2026-11-30-square-gallery-cards/artist/light.svg)、[七皮肤暗色](../visuals/2026-11-30-square-gallery-cards/artist/dark.svg)在实现前绘制，服饰为示意。保留原封面比例、Fit、加载和失败占位尺寸；筛选后仍按所选规格找对应封面。普通网格仍显示摘要。固定操作栏、搜索空态、分类筛选、详情和全屏原图沿用 2.79.0 的交互。
 
 本次只调整显示。旧版本保存的展示方式直接沿用，目录和图片缓存继续复用。Room 34、备份 16、隐私设置和费用均无迁移。验收核对七皮肤浅暗、两倍字、图片与文字的边界、金额开关影响与网格回切，并回归首页画廊既有名称、品牌和规格。旧方案和 2.79.0 的实拍保存在[初版瀑布流设计](2026-11-30-square-waterfall.md)。
+
+## 原生验收
+
+Debug 和 AndroidTest 构建通过。两个去重设备方法覆盖广场和首页画廊。普通和 320dp 两倍字下七皮肤浅暗实拍逐一核对。广场断言卡片底边等于图片底边，名称和店铺在图片内，网格原有摘要仍显示，且瀑布流即使开启显示金额也无价格文字。原封面比例、双列错落、滚动位置、点图详情、搜索空态及真实键盘同时通过。首页画廊的名称、品牌、规格和点击回调回归通过。
+
+[普通尺寸七皮肤浅暗实拍](../visuals/2026-11-30-square-gallery-cards/normal-seven-skins.jpg)、[320dp 两倍字七皮肤浅暗实拍](../visuals/2026-11-30-square-gallery-cards/small-seven-skins.jpg)。
+
+## 正式包验收
+
+2.79.0 旧正式版在独立模拟器保留瀑布流选择后，同签名覆盖 2.79.1。两次冷启动都从广场进入瀑布流，正常显示图片内叠字，点击图片打开商品详情。原三个设置文件的摘要与覆盖前相同。正式包从提交归档独立构建，lintVital、37 项应用素材、24 项旧图片资源及依赖素材与 profile 核验通过。
+
+[2.79.0 原正式包实拍](../visuals/2026-11-30-square-gallery-cards/official-before.jpg)、[2.79.1 正式包实拍](../visuals/2026-11-30-square-gallery-cards/official-photo-gallery.jpg)。
+
+源码和标签指向 `fa9f4e17`。2.79.1 正式 APK 在 GitHub 和 Gitee 均通过匿名完整下载、SHA-256 和 HEAD 校验。Gitee 公开版本接口首次和复核均返回 403，正式 App 的「检查更新」显示暂时拒绝访问或请求频繁。已验证的 APK 直链可以下载。配额处理按既有授权清理最旧的 Gitee 2.78.3 APK，[清理回执](../gitee-apk-cleanup-2.78.3-2026-11-30.json)。
+
+两个任务模拟器已保存快照并退出，正式验收在同一 AVD 保留资料后重启完成。宿主退出码和详细结果见[发布回执](../square-gallery-cards-release-2.79.1-verification.json)。

@@ -22,7 +22,7 @@
 
 ## 项目事实
 
-- 广场瀑布流沿用首页服装画廊的图片内渐层标题和店铺，图片下方无说明，点图进入商品详情。适用范围与验收见 `docs/plans/2026-11-30-square-gallery-cards.md`。
+- 2.79.1／172 广场瀑布流复用首页服装画廊的图片内渐层标题和店铺，去掉图下说明，点图打开商品详情。源码和标签 `fa9f4e17` 已推至 master。两个去重设备方法、七皮肤浅暗、320dp 两倍字、真实 IME、原签名覆盖及原设置摘要核验通过。GitHub 和 Gitee 同 APK 匿名完整下载与 HEAD 通过，Gitee 公开更新接口两次 403 和 App 检查失败分别记录。设计见 `docs/plans/2026-11-30-square-gallery-cards.md`，发布见 `docs/square-gallery-cards-release-2.79.1-verification.json`。
 
 - 2.79.0／171 广场新增可选瀑布流，实际选中封面完整 Fit，普通字号双列错落，大字单列，独立记忆展示方式。源码和标签 `71007e67` 已推至 master，3 个去重设备方法、七皮肤浅暗、320dp 两倍字及真实 IME 通过。提交归档原签名 Release、2.78.14 覆盖保全原设置、双渠道同 APK 匿名完整下载及 App 实际检查更新通过。设计见 `docs/plans/2026-11-30-square-waterfall.md`，发布见 `docs/square-waterfall-release-2.79.0-verification.json`。
 

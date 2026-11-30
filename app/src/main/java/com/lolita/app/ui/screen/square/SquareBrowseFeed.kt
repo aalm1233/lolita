@@ -152,8 +152,8 @@ internal fun SquareBrowseFeed(c: SquareCatalog, vm: SquareViewModel, showAmounts
                 state = waterfallState,
                 modifier = feedModifier,
                 contentPadding = PaddingValues(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalItemSpacing = 12.dp
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalItemSpacing = 8.dp
             ) {
                 if (events.isEmpty()) item(span = StaggeredGridItemSpan.FullLine) { emptyState() }
                 items(events, key = { it.id }) { card(it) }
@@ -260,8 +260,6 @@ private fun SquareFeedCard(
     val cover = exactCover ?: product.images.filter { it.role == "main" }.minBy { it.order }.path
     val ratio = assets[cover]?.takeIf { it.width > 0 && it.height > 0 }
         ?.let { (it.width.toFloat() / it.height).coerceIn(0.62f, 1.5f) } ?: 0.8f
-    val filtered = filter.color.isNotEmpty() || filter.style.isNotEmpty() || filter.form.isNotEmpty()
-    val badge = SquareEventPresentation.badge(event)
     val shop = catalog.shops.first { it.id == event.shopId }.name
     LolitaCard(
         variant = CardVariant.GALLERY,
@@ -275,37 +273,40 @@ private fun SquareFeedCard(
                     Modifier.fillMaxWidth().aspectRatio(ratio).testTag("square-cover-${event.id}"),
                     ContentScale.Fit, circularRevealEnabled = false
                 )
-                if (!waterfall) {
+                if (waterfall) {
+                    GalleryCardCaption(event.title, shop)
+                } else {
                     Surface(
                         Modifier.align(Alignment.TopStart).padding(8.dp),
                         color = MaterialTheme.colorScheme.surface.copy(alpha = .93f),
                         shape = LolitaSkin.current.cardShape
                     ) {
-                        Text(badge, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                        Text(SquareEventPresentation.badge(event), style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
                     }
                 }
             }
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (!waterfall) {
+                val filtered = filter.color.isNotEmpty() || filter.style.isNotEmpty() || filter.form.isNotEmpty()
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(
-                        shop, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
+                        shop, modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
-                    if (waterfall) Text(badge, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    Text(event.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (filtered && part != null) Text(
+                        SquarePresentation.partName(event, part) + if (exactCover == null) " · 系列参考图" else "",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        SquareEventPresentation.time(event, catalog.capturedAt).summary,
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (showAmounts) Text(
+                        SquarePresentation.price(matches),
+                        style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary
+                    )
                 }
-                Text(event.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (filtered && part != null) Text(
-                    SquarePresentation.partName(event, part) + if (exactCover == null) " · 系列参考图" else "",
-                    style = MaterialTheme.typography.bodySmall
-                )
-                Text(
-                    SquareEventPresentation.time(event, catalog.capturedAt).summary,
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                if (showAmounts) Text(
-                    SquarePresentation.price(matches),
-                    style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary
-                )
             }
         }
     }

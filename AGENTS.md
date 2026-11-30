@@ -22,6 +22,8 @@
 
 ## 项目事实
 
+- 广场瀑布流沿用首页服装画廊的图片内渐层标题和店铺，图片下方无说明，点图进入商品详情。适用范围与验收见 `docs/plans/2026-11-30-square-gallery-cards.md`。
+
 - 2.79.0／171 广场新增可选瀑布流，实际选中封面完整 Fit，普通字号双列错落，大字单列，独立记忆展示方式。源码和标签 `71007e67` 已推至 master，3 个去重设备方法、七皮肤浅暗、320dp 两倍字及真实 IME 通过。提交归档原签名 Release、2.78.14 覆盖保全原设置、双渠道同 APK 匿名完整下载及 App 实际检查更新通过。设计见 `docs/plans/2026-11-30-square-waterfall.md`，发布见 `docs/square-waterfall-release-2.79.0-verification.json`。
 
 - 2.78.14/170广场顶部栏固定已交付：搜索/四分类/筛选及已选标签移出商品网格，沿用首页同高布局。源码/标签`b876d0e0`已普通推送至master；5个去重定向设备方法、七皮肤浅暗/320dp两倍字/真实IME、88个原生状态和正式App连续滚动/搜索/筛选通过。提交归档clean原签名Release含lintVital、37素材/24旧图片/依赖/profile核验；2.78.13覆盖两次冷启动及实页/更新入口后3份设置与原地址缺席状态保持。双平台同APK匿名完整GET/SHA/HEAD、源标签、Gitee公开最高版本和实际App当前/最新2.78.14通过；仅按持续授权清理最旧Gitee2.78.1 APK，旧页/校验/GitHub/三份本机副本保留。仅布局变化，Room34/45实体/备份16和图片/私人资料规则不变，不重复无关全库审计；任务AVD关闭留数据。设计`docs/plans/2026-11-22-square-pinned-header.md`，回执`docs/square-pinned-header-release-2.78.14-verification.json`。
@@ -424,7 +426,7 @@ bash run_device_test.sh            # 运行 UI 自动化测试套件
 
 ## 版本号
 
-- 刷新版本号：`versionCode + 1`，`versionName` 顺延（当前 versionCode=171, versionName="2.79.0"）。
+- 刷新版本号：`versionCode + 1`，`versionName` 顺延（当前 versionCode=172, versionName="2.79.1"）。
 - 新功能升 minor，常规修复升 patch，大改/不兼容升 major。
 
 ## 提交、推送与发布

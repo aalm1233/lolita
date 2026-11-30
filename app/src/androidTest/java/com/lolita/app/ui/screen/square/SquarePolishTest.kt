@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.dp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
@@ -34,6 +35,8 @@ import com.lolita.app.data.square.*
 import com.lolita.app.domain.model.ItemComposition
 import com.lolita.app.domain.model.CategorySemantic
 import com.lolita.app.domain.usecase.AddSquareWishUseCase
+import com.lolita.app.ui.screen.common.GalleryCard
+import com.lolita.app.ui.screen.item.ItemCardData
 import com.lolita.app.ui.theme.*
 import com.lolita.app.ui.theme.skin.component.SkinArtBackground
 import kotlinx.coroutines.*
@@ -98,7 +101,8 @@ class SquarePolishTest {
                 it.canRegister && (scrollKind == null || SquareEventPresentation.kind(it) == scrollKind)
             }
             val templates = if (scrollKind == null) available.take(1) else available
-            val extra = (1..8).map { index ->
+            val extraCount = if (scrollKind == null) 8 else 14
+            val extra = (1..extraCount).map { index ->
                 val event = templates[(index - 1) % templates.size]
                 event.copy(id = "scroll-fixture-$index", designId = "scroll-design-$index",
                     batchId = "scroll-batch-$index", title = "滚动验收 $index · ${event.title}")
@@ -162,6 +166,13 @@ class SquarePolishTest {
         val events = SquareBrowseFilter(kind = "现货").events(catalog)
         val large = target.resources.configuration.fontScale >= 1.5f
         val portrait = events.first { it.id == "liana" }
+        val shopName = catalog.shops.first { it.id == portrait.shopId }.name
+        val gridDate = SquareEventPresentation.time(portrait, catalog.capturedAt).summary
+        val gridPrice = SquarePresentation.price(SquareBrowseFilter(kind = "现货").rows(catalog, portrait))
+        fun portraitText(text: String) = compose.onNode(
+            hasText(text) and hasAnyAncestor(hasTestTag("square-event-${portrait.id}")),
+            useUnmergedTree = true
+        )
         fun event(id: String) = compose.onNodeWithTag("square-event-$id")
         fun cover(id: String) = compose.onNodeWithTag("square-cover-$id", useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
@@ -177,12 +188,22 @@ class SquarePolishTest {
         category("现货").performClick()
         val gridCover = cover(portrait.id)
         assertEquals(0.8f, gridCover.width / gridCover.height, 0.02f)
+        portraitText(gridDate).assertExists()
+        portraitText(gridPrice).assertExists()
         selectMode("网格", "瀑布流")
         for (type in SkinType.entries) for (night in listOf(false, true)) {
             compose.runOnIdle { skin.value = type; dark.value = night }
             feed.performScrollToIndex(0)
             val portraitCover = cover(portrait.id)
             assertEquals(0.75f, portraitCover.width / portraitCover.height, 0.02f)
+            val portraitCard = event(portrait.id).fetchSemanticsNode().boundsInRoot
+            assertEquals("Card ends at the image edge", portraitCover.bottom, portraitCard.bottom, 1f)
+            val title = portraitText(portrait.title).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            val storeLabel = portraitText(shopName).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            assertTrue(title.top >= portraitCover.top && storeLabel.bottom <= portraitCover.bottom)
+            assertTrue(title.bottom <= storeLabel.top)
+            portraitText(gridDate).assertDoesNotExist()
+            portraitText(gridPrice).assertDoesNotExist()
             if (!large) {
                 val square = cover("victoria")
                 assertEquals(1f, square.width / square.height, 0.02f)
@@ -228,6 +249,24 @@ class SquarePolishTest {
         selectMode("瀑布流", "网格")
         compose.onNodeWithTag("square-shop-chip").assertIsDisplayed()
         category("现货").assertIsSelected()
+    }
+
+    @Test fun wardrobeGalleryRetainsNameBrandSpecsAndClick() {
+        val item = Item(brandId = 1, categoryId = 1, name = "花园洋装", description = "",
+            status = ItemStatus.OWNED, size = "M", colors = listOf("蓝色"))
+        val data = ItemCardData(item, "衣橱品牌", null, "连衣裙", null, false)
+        var opened = false
+        compose.setContent {
+            LolitaTheme(SkinType.CLASSIC, darkTheme = false) {
+                Box(Modifier.width(160.dp)) {
+                    GalleryCard(data, onClick = { opened = true }, onLongClick = {})
+                }
+            }
+        }
+        compose.onNodeWithText("衣橱品牌").assertIsDisplayed()
+        compose.onNodeWithText("连衣裙 · M · 蓝色").assertIsDisplayed()
+        compose.onNodeWithText("花园洋装").assertIsDisplayed().performClick()
+        compose.runOnIdle { assertTrue(opened) }
     }
 
     @Test fun topControlsStayVisibleWhileProductsScrollAcrossSevenSkinsAndModes() {

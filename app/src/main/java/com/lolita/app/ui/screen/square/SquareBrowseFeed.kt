@@ -6,6 +6,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -22,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import com.lolita.app.data.square.*
 import com.lolita.app.ui.screen.common.*
@@ -38,6 +44,7 @@ internal fun SquareBrowseFeed(c: SquareCatalog, vm: SquareViewModel, showAmounts
     val query by vm.query.collectAsState(); val kind by vm.kind.collectAsState(); val shop by vm.shop.collectAsState()
     val color by vm.color.collectAsState(); val style by vm.style.collectAsState(); val form by vm.form.collectAsState()
     val imageEpoch by vm.imageEpoch.collectAsState()
+    val waterfall by vm.waterfall.collectAsState()
     var filters by rememberSaveable { mutableStateOf(false) }; var shops by rememberSaveable { mutableStateOf(false) }
     var shopQuery by rememberSaveable { mutableStateOf("") }
     var searching by rememberSaveable { mutableStateOf(query.isNotEmpty()) }
@@ -57,7 +64,27 @@ internal fun SquareBrowseFeed(c: SquareCatalog, vm: SquareViewModel, showAmounts
     val activeFilterCount = listOf(shop, color, style, form).count { it.isNotEmpty() }
     val selectedShopName = c.shops.find { it.id == shop }?.name ?: shop
     val large = LocalConfiguration.current.fontScale >= 1.5f
-    val state = rememberLazyGridState(); ObserveSkinScroll(state)
+    val columns = if (large) 1 else 2
+    val gridState = rememberLazyGridState()
+    val waterfallState = rememberLazyStaggeredGridState()
+    ObserveSkinScroll(if (waterfall) waterfallState else gridState)
+    val assets = remember(c.assets, waterfall) {
+        if (waterfall) c.assets.associateBy { it.path } else emptyMap()
+    }
+    val card: @Composable (SquareEvent) -> Unit = { event ->
+        SquareFeedCard(c, event, filter, vm, assets, waterfall, showAmounts, imageEpoch)
+    }
+    val emptyState: @Composable () -> Unit = {
+        LolitaCard {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("暂无商品")
+                TextButton(enabled = color + style + form != "",
+                    onClick = { listOf("color", "style", "form").forEach { vm.set(it, "") } }) { Text("清除属性筛选") }
+                if (shop.isNotEmpty()) TextButton(onClick = { vm.set("shop", "") }) { Text("清除店铺筛选") }
+                if (query.isNotBlank()) TextButton(onClick = { vm.set("query", "") }) { Text("清除搜索") }
+            }
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         // Controls stay outside the scrolling products, just like the Home controls.
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
@@ -92,6 +119,13 @@ internal fun SquareBrowseFeed(c: SquareCatalog, vm: SquareViewModel, showAmounts
                         divider = {}, indicator = { SkinTabIndicator(it, selected) }, tabs = tabs)
                     else TabRow(selected, modifier = Modifier.weight(1f), containerColor = androidx.compose.ui.graphics.Color.Transparent,
                         divider = {}, indicator = { SkinTabIndicator(it, selected) }, tabs = tabs)
+                    SquareDisplayMenu(waterfall) { enabled ->
+                        if (events.isNotEmpty()) {
+                            if (enabled) waterfallState.requestScrollToItem(gridState.firstVisibleItemIndex.coerceIn(events.indices))
+                            else gridState.requestScrollToItem(waterfallState.firstVisibleItemIndex.coerceIn(events.indices))
+                        }
+                        vm.setWaterfall(enabled)
+                    }
                 }
                 BadgedBox(badge = {
                     if (activeFilterCount > 0) Badge { Text("$activeFilterCount") }
@@ -111,48 +145,30 @@ internal fun SquareBrowseFeed(c: SquareCatalog, vm: SquareViewModel, showAmounts
                 }
             }
         }
-        LazyVerticalGrid(columns = GridCells.Fixed(if (large) 1 else 2), state = state,
-            modifier = Modifier.weight(1f).fillMaxWidth().testTag("square-feed"),
-            contentPadding = PaddingValues(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (events.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
-                LolitaCard {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("暂无商品")
-                        TextButton(enabled = color + style + form != "", onClick = { listOf("color", "style", "form").forEach { vm.set(it, "") } }) { Text("清除属性筛选") }
-                        if (shop.isNotEmpty()) TextButton(onClick = { vm.set("shop", "") }) { Text("清除店铺筛选") }
-                        if (query.isNotBlank()) TextButton(onClick = { vm.set("query", "") }) { Text("清除搜索") }
-                    }
-                }
+        val feedModifier = Modifier.weight(1f).fillMaxWidth().testTag("square-feed")
+        if (waterfall) {
+            LazyVerticalStaggeredGrid(
+                columns = StaggeredGridCells.Fixed(columns),
+                state = waterfallState,
+                modifier = feedModifier,
+                contentPadding = PaddingValues(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalItemSpacing = 12.dp
+            ) {
+                if (events.isEmpty()) item(span = StaggeredGridItemSpan.FullLine) { emptyState() }
+                items(events, key = { it.id }) { card(it) }
             }
-            items(events, key = { it.id }) { event ->
-                val opening = remember(c, event, filter) { filter.opening(c, event) }
-                val part = remember(c, event, opening) { SquareBrowse.parts(c, event).find { it.key == opening?.key } }
-                val selection = remember(c, part, opening) { if (part != null && opening != null) SquareBrowse.select(c, part, opening) else null }
-                val matches = filter.rows(c, event)
-                val product = matches.firstOrNull { it.first.pricePhase == "FULL" }?.first ?: matches.first().first
-                val exactCover = selection?.photos?.firstOrNull()
-                val cover = exactCover ?: product.images.filter { it.role == "main" }.minBy { it.order }.path
-                val filtered = color.isNotEmpty() || style.isNotEmpty() || form.isNotEmpty()
-                LolitaCard(variant = CardVariant.GALLERY, contentPadding = PaddingValues(0.dp),
-                    modifier = Modifier.fillMaxWidth().testTag("square-event-${event.id}").clickable { vm.open(event.id) }) {
-                    Column {
-                        Box {
-                            LolitaShimmerImage(vm.thumbnail(cover,imageEpoch), event.title, Modifier.fillMaxWidth().aspectRatio(0.8f), ContentScale.Fit, circularRevealEnabled = false)
-                            Surface(Modifier.align(Alignment.TopStart).padding(8.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = .93f), shape = LolitaSkin.current.cardShape) {
-                                Text(SquareEventPresentation.badge(event), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
-                            }
-                        }
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text(c.shops.first { it.id == event.shopId }.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(event.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            if (filtered && part != null) Text(SquarePresentation.partName(event, part) + if (exactCover == null) " · 系列参考图" else "", style = MaterialTheme.typography.bodySmall)
-                            Text(SquareEventPresentation.time(event, c.capturedAt).summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            if (showAmounts) Text(SquarePresentation.price(matches),
-                                style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-                        }
-                    }
-                }
+        } else {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(columns),
+                state = gridState,
+                modifier = feedModifier,
+                contentPadding = PaddingValues(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (events.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { emptyState() }
+                items(events, key = { it.id }) { card(it) }
             }
         }
     }
@@ -188,6 +204,111 @@ internal fun SquareBrowseFeed(c: SquareCatalog, vm: SquareViewModel, showAmounts
             }
         }
     }, confirmButton = { TextButton(onClick = { shops = false }) { Text("关闭") } })
+}
+
+@Composable
+private fun SquareDisplayMenu(waterfall: Boolean, onChange: (Boolean) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    val current = if (waterfall) "瀑布流" else "网格"
+    Box {
+        IconButton(
+            onClick = { expanded = true },
+            modifier = Modifier.width(44.dp).height(32.dp).testTag("square-display").semantics {
+                contentDescription = "展示方式，当前${current}"
+            }
+        ) {
+            SkinIcon(IconKey.GridView, tint = if (waterfall) MaterialTheme.colorScheme.primary else LocalContentColor.current)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, shape = LolitaSkin.current.cardShape) {
+            listOf(false to "网格", true to "瀑布流").forEach { (enabled, label) ->
+                val isSelected = waterfall == enabled
+                DropdownMenuItem(
+                    text = { Text(label) },
+                    onClick = {
+                        expanded = false
+                        if (!isSelected) onChange(enabled)
+                    },
+                    modifier = Modifier.semantics { selected = isSelected },
+                    trailingIcon = if (isSelected) {
+                        { SkinIcon(IconKey.CheckCircle, Modifier.size(18.dp)) }
+                    } else null
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SquareFeedCard(
+    catalog: SquareCatalog,
+    event: SquareEvent,
+    filter: SquareBrowseFilter,
+    vm: SquareViewModel,
+    assets: Map<String, SquareAsset>,
+    waterfall: Boolean,
+    showAmounts: Boolean,
+    imageEpoch: Long
+) {
+    val opening = remember(catalog, event, filter) { filter.opening(catalog, event) }
+    val part = remember(catalog, event, opening) { SquareBrowse.parts(catalog, event).find { it.key == opening?.key } }
+    val selection = remember(catalog, part, opening) {
+        if (part != null && opening != null) SquareBrowse.select(catalog, part, opening) else null
+    }
+    val matches = remember(catalog, event, filter) { filter.rows(catalog, event) }
+    val product = matches.firstOrNull { it.first.pricePhase == "FULL" }?.first ?: matches.first().first
+    val exactCover = selection?.photos?.firstOrNull()
+    val cover = exactCover ?: product.images.filter { it.role == "main" }.minBy { it.order }.path
+    val ratio = assets[cover]?.takeIf { it.width > 0 && it.height > 0 }
+        ?.let { (it.width.toFloat() / it.height).coerceIn(0.62f, 1.5f) } ?: 0.8f
+    val filtered = filter.color.isNotEmpty() || filter.style.isNotEmpty() || filter.form.isNotEmpty()
+    val badge = SquareEventPresentation.badge(event)
+    val shop = catalog.shops.first { it.id == event.shopId }.name
+    LolitaCard(
+        variant = CardVariant.GALLERY,
+        contentPadding = PaddingValues(0.dp),
+        modifier = Modifier.fillMaxWidth().testTag("square-event-${event.id}").clickable { vm.open(event.id) }
+    ) {
+        Column {
+            Box {
+                LolitaShimmerImage(
+                    vm.thumbnail(cover, imageEpoch), event.title,
+                    Modifier.fillMaxWidth().aspectRatio(ratio).testTag("square-cover-${event.id}"),
+                    ContentScale.Fit, circularRevealEnabled = false
+                )
+                if (!waterfall) {
+                    Surface(
+                        Modifier.align(Alignment.TopStart).padding(8.dp),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = .93f),
+                        shape = LolitaSkin.current.cardShape
+                    ) {
+                        Text(badge, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                    }
+                }
+            }
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        shop, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
+                    if (waterfall) Text(badge, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                }
+                Text(event.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (filtered && part != null) Text(
+                    SquarePresentation.partName(event, part) + if (exactCover == null) " · 系列参考图" else "",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Text(
+                    SquareEventPresentation.time(event, catalog.capturedAt).summary,
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (showAmounts) Text(
+                    SquarePresentation.price(matches),
+                    style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+    }
 }
 
 @Composable

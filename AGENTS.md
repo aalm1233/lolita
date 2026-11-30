@@ -22,6 +22,8 @@
 
 ## 项目事实
 
+- 广场新增可选瀑布流，使用实际选中封面的清单尺寸、完整 Fit 和双列错落排布，保留固定栏及分类筛选，独立记忆本机展示方式。设计与本轮验收见 `docs/plans/2026-11-30-square-waterfall.md`。
+
 - 2.78.14/170广场顶部栏固定已交付：搜索/四分类/筛选及已选标签移出商品网格，沿用首页同高布局。源码/标签`b876d0e0`已普通推送至master；5个去重定向设备方法、七皮肤浅暗/320dp两倍字/真实IME、88个原生状态和正式App连续滚动/搜索/筛选通过。提交归档clean原签名Release含lintVital、37素材/24旧图片/依赖/profile核验；2.78.13覆盖两次冷启动及实页/更新入口后3份设置与原地址缺席状态保持。双平台同APK匿名完整GET/SHA/HEAD、源标签、Gitee公开最高版本和实际App当前/最新2.78.14通过；仅按持续授权清理最旧Gitee2.78.1 APK，旧页/校验/GitHub/三份本机副本保留。仅布局变化，Room34/45实体/备份16和图片/私人资料规则不变，不重复无关全库审计；任务AVD关闭留数据。设计`docs/plans/2026-11-22-square-pinned-header.md`，回执`docs/square-pinned-header-release-2.78.14-verification.json`。
 
 - 2.78.13/169广场图片缓存复用已交付：源码/标签`1efa0b88`已普通推送至master；`SquareRepository.thumbnail`按本地原图→非空持久缩略图→远程占位选择，已有缩略图不再随刷新代数生成新请求标识，复用Coil内存缓存。缺失/失败仍随刷新重试，新内容SHA独立获取，原图校验、下载锁及收藏完整图保持。4项独立HTTP请求计数/实际Coil设备方法及Debug通过；提交归档clean原签名Release含lintVital、37素材/24旧图片/依赖/profile通过。隔离合成AVD由2.78.12覆盖两次冷启动及正式广场/更新入口后，45表全行/1件/12私有图/持久设置与原地址缺席状态保持，29份既存公开缓存图SHA保全；未恢复私人备份。双平台同APK匿名完整GET/SHA/HEAD、源标签、Gitee公开最高版本及实际App当前/最新2.78.13通过；仅按持续授权清理最旧Gitee2.78.0 APK，旧页/校验/GitHub及三份本机副本保留。纯后台、无页面/皮肤调整，Room34/45实体/备份16不变；任务AVD关闭留数据（完成验收后请求退出、快照保存后宿主返回134，未归因于App崩溃）。设计和定向计数见`docs/plans/2026-11-21-square-image-cache.md`，回执`docs/square-image-cache-release-2.78.13-verification.json`。
@@ -422,7 +424,7 @@ bash run_device_test.sh            # 运行 UI 自动化测试套件
 
 ## 版本号
 
-- 刷新版本号：`versionCode + 1`，`versionName` 顺延（当前 versionCode=170, versionName="2.78.14"）。
+- 刷新版本号：`versionCode + 1`，`versionName` 顺延（当前 versionCode=171, versionName="2.79.0"）。
 - 新功能升 minor，常规修复升 patch，大改/不兼容升 major。
 
 ## 提交、推送与发布

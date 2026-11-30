@@ -16,6 +16,7 @@ import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -43,6 +44,7 @@ fun SquareScreen(onEditDraft:(String)->Unit,onOpenItem:(Long)->Unit,viewModel:Sq
     val busy by viewModel.busy.collectAsState();val preview by viewModel.preview.collectAsState()
     val message by viewModel.message.collectAsState();val registration by viewModel.registration.collectAsState()
     val snack=remember { SnackbarHostState() }
+    val feedState = rememberSaveableStateHolder()
     val refreshing by viewModel.refreshing.collectAsState()
     val picker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){it?.let(viewModel::import)}
     fun pick(){picker.launch(arrayOf("application/zip","application/x-zip-compressed","application/octet-stream"))}
@@ -78,7 +80,9 @@ fun SquareScreen(onEditDraft:(String)->Unit,onOpenItem:(Long)->Unit,viewModel:Sq
         Box(Modifier.fillMaxSize().then(if(event==null)Modifier.statusBarsPadding() else Modifier).padding(padding).consumeWindowInsets(padding)) {
             when {
                 event==null->PullToRefreshBox(isRefreshing=refreshing,onRefresh=viewModel::refresh,modifier=Modifier.fillMaxSize().testTag("square-refresh")) {
-                    if(catalog!=null)SquareBrowseFeed(catalog!!,viewModel,showAmounts)
+                    if (catalog != null) feedState.SaveableStateProvider("square-feed") {
+                        SquareBrowseFeed(catalog!!, viewModel, showAmounts)
+                    }
                     else if(busy==null)SquareEmpty(::pick)
                 }
                 event!=null && choosing && step>0->SquareRegistrationScreen(catalog!!,event,viewModel)

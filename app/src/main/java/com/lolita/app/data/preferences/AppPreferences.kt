@@ -118,6 +118,13 @@ class AppPreferences(context: Context, private val dataStore: DataStore<Preferen
         dataStore.edit { it[VIEW_MODE] = mode.name }
     }
 
+    val squareWaterfall: Flow<Boolean> = dataStore.data
+        .map { it[SQUARE_WATERFALL] ?: false }.distinctUntilChanged()
+
+    suspend fun setSquareWaterfall(enabled: Boolean) {
+        dataStore.edit { it[SQUARE_WATERFALL] = enabled }
+    }
+
     val sharedLibraryBaseUrl: Flow<String> = dataStore.data
         .map { it[SHARED_LIBRARY_BASE_URL] ?: "" }
 
@@ -149,6 +156,7 @@ class AppPreferences(context: Context, private val dataStore: DataStore<Preferen
         private val NICKNAME = stringPreferencesKey("nickname")
         private val AVATAR_PATH = stringPreferencesKey("avatar_path")
         private val VIEW_MODE = stringPreferencesKey("view_mode")
+        private val SQUARE_WATERFALL = booleanPreferencesKey("square_waterfall")
         private val SHARED_LIBRARY_BASE_URL = stringPreferencesKey("shared_library_base_url")
         private val PAYMENT_CALENDAR_BACKGROUND_PATH = stringPreferencesKey("payment_calendar_background_path")
     }

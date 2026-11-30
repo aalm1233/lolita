@@ -19,6 +19,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
@@ -27,6 +28,7 @@ import com.google.gson.JsonParser
 import com.lolita.app.data.file.*
 import com.lolita.app.data.local.LolitaDatabase
 import com.lolita.app.data.local.entity.*
+import com.lolita.app.data.preferences.AppPreferences
 import com.lolita.app.data.repository.*
 import com.lolita.app.data.square.*
 import com.lolita.app.domain.model.ItemComposition
@@ -59,6 +61,7 @@ class SquarePolishTest {
     private lateinit var drafts: ItemDraftRepository
     private var model: SquareViewModel? = null
     private val store = ViewModelStore()
+    private val settingsScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val skin = mutableStateOf(SkinType.CLASSIC)
     private val dark = mutableStateOf(false)
     private val money = MutableStateFlow(true)
@@ -77,11 +80,12 @@ class SquarePolishTest {
     }
     @After fun cleanup() {
         inst.runOnMainSync { store.clear() }
+        settingsScope.cancel()
         io { db.close() }
         testRoot.deleteRecursively()
         ImageFileHelper.configure(target, com.lolita.app.di.AppModule.database())
     }
-    private fun imported(scrollable: Boolean = false): SquareCatalog = io {
+    private fun imported(scrollable: Boolean = false, scrollKind: String? = null): SquareCatalog = io {
         val input = File(target.cacheDir, "polish-public-fixture.zip")
         if (!input.isFile) {
             val fd = inst.uiAutomation.executeShellCommand("cat /sdcard/Download/square-polish.zip")
@@ -90,9 +94,15 @@ class SquarePolishTest {
         val preview = repo.preview(Uri.fromFile(input)) {}
         val ready = if (scrollable) {
             // Repeat public content only in this isolated fixture to guarantee a long feed.
-            val event = SquareVisibility.events(preview.catalog).first { it.canRegister }
-            val extra = (1..8).map { index -> event.copy(id = "scroll-fixture-$index",
-                designId = "scroll-design-$index", batchId = "scroll-batch-$index", title = "滚动验收 $index · ${event.title}") }
+            val available = SquareVisibility.events(preview.catalog).filter {
+                it.canRegister && (scrollKind == null || SquareEventPresentation.kind(it) == scrollKind)
+            }
+            val templates = if (scrollKind == null) available.take(1) else available
+            val extra = (1..8).map { index ->
+                val event = templates[(index - 1) % templates.size]
+                event.copy(id = "scroll-fixture-$index", designId = "scroll-design-$index",
+                    batchId = "scroll-batch-$index", title = "滚动验收 $index · ${event.title}")
+            }
             preview.copy(catalog = preview.catalog.copy(events = preview.catalog.events + extra)).also {
                 SquarePackage.validate(it.catalog)
             }
@@ -101,7 +111,13 @@ class SquarePolishTest {
         repo.catalog.value!!
     }
     private fun show() {
-        inst.runOnMainSync { model = SquareViewModel(repo, SavedStateHandle(), money); store.put("square", model!!) }
+        val settings = PreferenceDataStoreFactory.create(scope = settingsScope) {
+            File(testRoot, "settings.preferences_pb")
+        }
+        inst.runOnMainSync {
+            model = SquareViewModel(repo, SavedStateHandle(), money, AppPreferences(context, settings))
+            store.put("square", model!!)
+        }
         compose.setContent {
             val view = LocalView.current
             SideEffect { host = view; (view.context as android.app.Activity).window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE) }
@@ -138,6 +154,80 @@ class SquarePolishTest {
     private fun scroll(tag: String) = compose.onNodeWithTag("square-product").performScrollToNode(hasTestTag(tag))
     private fun category(label: String): SemanticsNodeInteraction = compose.onNodeWithTag("square-kind-$label").also {
         if (target.resources.configuration.fontScale >= 1.5f) it.performScrollTo()
+    }
+
+    @Test fun waterfallFitsCoverRatiosAndKeepsBrowsingContextAcrossSevenSkins() {
+        val catalog = imported(scrollable = true, scrollKind = "现货")
+        show()
+        val events = SquareBrowseFilter(kind = "现货").events(catalog)
+        val large = target.resources.configuration.fontScale >= 1.5f
+        val portrait = events.first { it.id == "liana" }
+        fun event(id: String) = compose.onNodeWithTag("square-event-$id")
+        fun cover(id: String) = compose.onNodeWithTag("square-cover-$id", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        val feed = compose.onNodeWithTag("square-feed")
+        val display = compose.onNodeWithTag("square-display")
+        fun selectMode(current: String, next: String) {
+            display.performClick()
+            compose.onNodeWithText(current).assertIsSelected()
+            compose.onNodeWithText(next).performClick()
+            compose.waitUntil(5000) { model!!.waterfall.value == (next == "瀑布流") }
+        }
+
+        category("现货").performClick()
+        val gridCover = cover(portrait.id)
+        assertEquals(0.8f, gridCover.width / gridCover.height, 0.02f)
+        selectMode("网格", "瀑布流")
+        for (type in SkinType.entries) for (night in listOf(false, true)) {
+            compose.runOnIdle { skin.value = type; dark.value = night }
+            feed.performScrollToIndex(0)
+            val portraitCover = cover(portrait.id)
+            assertEquals(0.75f, portraitCover.width / portraitCover.height, 0.02f)
+            if (!large) {
+                val square = cover("victoria")
+                assertEquals(1f, square.width / square.height, 0.02f)
+                assertTrue("Second column starts alongside the portrait", square.left > portraitCover.left)
+                assertEquals(portraitCover.top, square.top, 1f)
+                val third = cover("scroll-fixture-1")
+                assertEquals("The third cover follows the shorter column", square.left, third.left, 1f)
+                assertTrue(third.top < event(portrait.id).fetchSemanticsNode().boundsInRoot.bottom)
+            }
+            screenshot("waterfall-${type.name.lowercase()}-${if (night) "dark" else "light"}")
+        }
+
+        val controls = compose.onNodeWithTag("square-controls")
+        val header = controls.fetchSemanticsNode().boundsInRoot
+        val last = events.last()
+        feed.performScrollToNode(hasTestTag("square-event-${last.id}"))
+        event(portrait.id).assertIsNotDisplayed()
+        assertEquals(header.top, controls.fetchSemanticsNode().boundsInRoot.top, 1f)
+        event(last.id).performClick()
+        compose.onNodeWithTag("square-detail-topbar").assertIsDisplayed()
+        compose.runOnIdle { model!!.back() }
+        event(last.id).assertIsDisplayed()
+        category("现货").assertIsSelected()
+        compose.onNodeWithContentDescription("展示方式，当前瀑布流").assertIsDisplayed()
+
+        val anchorIndex = 4
+        feed.performScrollToIndex(anchorIndex)
+        selectMode("瀑布流", "网格")
+        event(events[anchorIndex].id).assertIsDisplayed()
+        event(portrait.id).assertIsNotDisplayed()
+        selectMode("网格", "瀑布流")
+        event(events[anchorIndex].id).assertIsDisplayed()
+
+        compose.onNodeWithTag("square-search-open").performClick()
+        compose.waitUntil(10000) { ViewCompat.getRootWindowInsets(host)?.isVisible(WindowInsetsCompat.Type.ime()) == true }
+        compose.onNodeWithTag("square-search").performTextInput("no-result")
+        compose.onNodeWithText("暂无商品").assertIsDisplayed()
+        screenshot("waterfall-search-empty-ime")
+        compose.onNodeWithText("取消").performClick()
+        compose.runOnIdle { model!!.set("shop", portrait.shopId); money.value = false }
+        compose.onNodeWithTag("square-shop-chip").assertIsDisplayed()
+        compose.onAllNodes(hasText("¥", substring = true)).assertCountEquals(0)
+        selectMode("瀑布流", "网格")
+        compose.onNodeWithTag("square-shop-chip").assertIsDisplayed()
+        category("现货").assertIsSelected()
     }
 
     @Test fun topControlsStayVisibleWhileProductsScrollAcrossSevenSkinsAndModes() {

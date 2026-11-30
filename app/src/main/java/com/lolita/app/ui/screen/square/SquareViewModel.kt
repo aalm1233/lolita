@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lolita.app.data.preferences.AppPreferences
 import com.lolita.app.data.repository.SquareRepository
 import com.lolita.app.di.AppModule
 import com.lolita.app.data.square.*
@@ -14,10 +15,24 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 class SquareViewModel(private val repository:SquareRepository=AppModule.squareRepository(),
     private val saved:SavedStateHandle=SavedStateHandle(),
-    val showAmounts:kotlinx.coroutines.flow.Flow<Boolean> = AppModule.appPreferences().showTotalPrice):ViewModel() {
+    val showAmounts:kotlinx.coroutines.flow.Flow<Boolean> = AppModule.appPreferences().showTotalPrice,
+    private val preferences: AppPreferences = AppModule.appPreferences()):ViewModel() {
+    val waterfall = preferences.squareWaterfall.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setWaterfall(enabled: Boolean) {
+        viewModelScope.launch {
+            try {
+                preferences.setSquareWaterfall(enabled)
+            } catch (_: IOException) {
+                _message.value = "无法保存展示方式，请重试"
+            }
+        }
+    }
+
     val wardrobe=repository.wardrobe.stateIn(viewModelScope,SharingStarted.Eagerly,SquareWishWardrobe())
     val browseKey=saved.getStateFlow<String?>("square.browseKey",null)
     val browseChoices=saved.getStateFlow("square.browseChoices","[]")

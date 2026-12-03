@@ -1,6 +1,7 @@
 package com.lolita.app.ui.screen.square
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
@@ -27,8 +28,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import com.lolita.app.data.square.*
 import com.lolita.app.ui.screen.common.*
 import com.lolita.app.ui.screen.item.SearchModeBar
@@ -95,7 +96,7 @@ internal fun SquareBrowseFeed(c: SquareCatalog, vm: SquareViewModel, showAmounts
                     Tab(selected == index, { vm.set("kind", label) },
                         modifier = Modifier.heightIn(min = 34.dp).testTag("square-kind-$label"),
                         selectedContentColor = LocalContentColor.current,
-                        unselectedContentColor = LocalContentColor.current.copy(alpha = 0.7f)) {
+                        unselectedContentColor = LocalContentColor.current.copy(alpha = 0.88f)) {
                         Text(label, modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp).width(IntrinsicSize.Max),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = if (selected == index) FontWeight.SemiBold else FontWeight.Medium,
@@ -119,7 +120,7 @@ internal fun SquareBrowseFeed(c: SquareCatalog, vm: SquareViewModel, showAmounts
                         divider = {}, indicator = { SkinTabIndicator(it, selected) }, tabs = tabs)
                     else TabRow(selected, modifier = Modifier.weight(1f), containerColor = androidx.compose.ui.graphics.Color.Transparent,
                         divider = {}, indicator = { SkinTabIndicator(it, selected) }, tabs = tabs)
-                    SquareDisplayMenu(waterfall) { enabled ->
+                    SquareDisplayToggle(waterfall) { enabled ->
                         if (events.isNotEmpty()) {
                             if (enabled) waterfallState.requestScrollToItem(gridState.firstVisibleItemIndex.coerceIn(events.indices))
                             else gridState.requestScrollToItem(waterfallState.firstVisibleItemIndex.coerceIn(events.indices))
@@ -186,7 +187,7 @@ internal fun SquareBrowseFeed(c: SquareCatalog, vm: SquareViewModel, showAmounts
                     }
                 }
                 item { SquareSpecChoices("内容", filter.candidates(c, "form"), form, { vm.set("form", it) }, "square-filter-form", unsetLabel = "不限") }
-                item { SquareFacetChoices("颜色", filter.candidates(c, "color"), color, { vm.set("color", it) }, "square-filter-color") }
+                item { SquareColorChoices(filter.candidates(c, "color"), color) { vm.set("color", it) } }
                 item { SquareFacetChoices("风格", filter.candidates(c, "style"), style, { vm.set("style", it) }, "square-filter-style") }
             }
             Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -207,34 +208,33 @@ internal fun SquareBrowseFeed(c: SquareCatalog, vm: SquareViewModel, showAmounts
 }
 
 @Composable
-private fun SquareDisplayMenu(waterfall: Boolean, onChange: (Boolean) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
+private fun SquareDisplayToggle(waterfall: Boolean, onChange: (Boolean) -> Unit) {
     val current = if (waterfall) "瀑布流" else "网格"
-    Box {
-        IconButton(
-            onClick = { expanded = true },
-            modifier = Modifier.width(44.dp).height(32.dp).testTag("square-display").semantics {
-                contentDescription = "展示方式，当前${current}"
-            }
-        ) {
-            SkinIcon(IconKey.GridView, tint = if (waterfall) MaterialTheme.colorScheme.primary else LocalContentColor.current)
+    val next = if (waterfall) "网格" else "瀑布流"
+    IconButton(
+        onClick = { onChange(!waterfall) },
+        modifier = Modifier.width(44.dp).height(36.dp).testTag("square-display").semantics {
+            contentDescription = "展示方式，当前$current"
+            stateDescription = "可切换为$next"
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, shape = LolitaSkin.current.cardShape) {
-            listOf(false to "网格", true to "瀑布流").forEach { (enabled, label) ->
-                val isSelected = waterfall == enabled
-                DropdownMenuItem(
-                    text = { Text(label) },
-                    onClick = {
-                        expanded = false
-                        if (!isSelected) onChange(enabled)
-                    },
-                    modifier = Modifier.semantics { selected = isSelected },
-                    trailingIcon = if (isSelected) {
-                        { SkinIcon(IconKey.CheckCircle, Modifier.size(18.dp)) }
-                    } else null
-                )
-            }
-        }
+    ) {
+        SkinIcon(if (waterfall) IconKey.Gallery else IconKey.GridView, tint = MaterialTheme.colorScheme.primary)
+    }
+}
+
+@Composable
+private fun SquareColorChoices(options: List<String>, selected: String, onSelect: (String) -> Unit) {
+    val family = if (selected.startsWith(squareFamilyPrefix)) selected.removePrefix(squareFamilyPrefix)
+        else squareColorFamily(selected).orEmpty()
+    val families = (options.mapNotNull(::squareColorFamily) + listOf(family).filter { it.isNotEmpty() }).distinct()
+    val colors = if (family.isEmpty()) options else options.filter { squareColorFamily(it) == family }
+    SquareSpecChoices("色系", families, family, { name ->
+        onSelect(name.takeIf(String::isNotEmpty)?.let { squareFamilyPrefix + it }.orEmpty())
+    }, "square-filter-family", unsetLabel = "不限")
+    if (colors.isNotEmpty() || family.isEmpty() || !selected.startsWith(squareFamilyPrefix)) {
+        SquareFacetChoices("颜色", colors, selected.takeUnless { it.startsWith(squareFamilyPrefix) }.orEmpty(), { value ->
+            onSelect(value.ifEmpty { if (family.isEmpty()) "" else squareFamilyPrefix + family })
+        }, "square-filter-color")
     }
 }
 
@@ -270,11 +270,12 @@ private fun SquareFeedCard(
             Box {
                 LolitaShimmerImage(
                     vm.thumbnail(cover, imageEpoch), event.title,
-                    Modifier.fillMaxWidth().aspectRatio(ratio).testTag("square-cover-${event.id}"),
-                    ContentScale.Fit, circularRevealEnabled = false
+                    Modifier.fillMaxWidth().aspectRatio(if (waterfall) ratio else .8f)
+                        .background(MaterialTheme.colorScheme.surfaceVariant).testTag("square-cover-${event.id}"),
+                    ContentScale.Fit, circularRevealEnabled = false, placeholderInitial = event.title.take(1)
                 )
                 if (waterfall) {
-                    GalleryCardCaption(event.title, shop)
+                    GalleryCardCaption(event.title, shop, strongContrast = true)
                 } else {
                     Surface(
                         Modifier.align(Alignment.TopStart).padding(8.dp),
@@ -293,14 +294,14 @@ private fun SquareFeedCard(
                         shop, modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
-                    Text(event.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(event.title, style = MaterialTheme.typography.titleSmall, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (filtered && part != null) Text(
                         SquarePresentation.partName(event, part) + if (exactCover == null) " · 系列参考图" else "",
                         style = MaterialTheme.typography.bodySmall
                     )
                     Text(
                         SquareEventPresentation.time(event, catalog.capturedAt).summary,
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                        minLines = 2, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (showAmounts) Text(
                         SquarePresentation.price(matches),

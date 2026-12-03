@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,6 +30,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -50,6 +52,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -247,16 +251,9 @@ fun SettingsScreen(
                 modifier = Modifier.padding(horizontal = 4.dp)
             )
 
-            SettingsToggleItem(
-                title = "显示金额",
-                description = "显示价格、消费统计和购买资料提醒",
-                iconKey = IconKey.AttachMoney,
-                iconTint = if (isDark) Color(0xFFFFCC80) else Color(0xFFFFB74D),
-                checked = showTotalPrice,
-                onCheckedChange = {
-                    coroutineScope.launch { appPreferences.setShowTotalPrice(it) }
-                }
-            )
+            AmountDisplayToggle(showTotalPrice) { enabled ->
+                coroutineScope.launch { appPreferences.setShowTotalPrice(enabled) }
+            }
 
             SettingsMenuItem(
                 title = "皮肤选择",
@@ -540,6 +537,43 @@ internal fun SettingsMenuItem(
             )
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun AmountDisplaySettingsScreen(onBack: () -> Unit) {
+    val preferences = com.lolita.app.di.AppModule.appPreferences()
+    val showAmount by preferences.showTotalPrice.collectAsState(initial = false)
+    val scope = rememberCoroutineScope()
+    Scaffold(
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            GradientTopAppBar(title = { Text("显示设置") }, navigationIcon = {
+                IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = "返回" }) {
+                    SkinIcon(IconKey.ArrowBack)
+                }
+            })
+        }
+    ) { padding ->
+        Column(Modifier.padding(padding).fillMaxWidth().padding(16.dp)) {
+            AmountDisplayToggle(showAmount) { enabled ->
+                scope.launch { preferences.setShowTotalPrice(enabled) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AmountDisplayToggle(checked: Boolean, onChange: (Boolean) -> Unit) {
+    SettingsToggleItem(
+        title = "显示金额",
+        description = "显示价格、消费统计和购买资料提醒",
+        iconKey = IconKey.AttachMoney,
+        iconTint = if (isSystemInDarkTheme()) Color(0xFFFFCC80) else Color(0xFFFFB74D),
+        checked = checked,
+        onCheckedChange = onChange
+    )
 }
 
 @Composable

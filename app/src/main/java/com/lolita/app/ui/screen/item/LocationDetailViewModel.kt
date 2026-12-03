@@ -48,11 +48,11 @@ class LocationDetailViewModel(
     private var roomId = -1L
     private var loadJob: Job? = null
 
-    fun loadLocation(locationId: Long) {
+    fun loadLocation(locationId: Long, initialNodeId: Long? = null) {
         if (loadJob != null && roomId == locationId) return
         loadJob?.cancel()
         roomId = locationId
-        _uiState.value = LocationDetailUiState(isUnassigned = locationId == -1L)
+        _uiState.value = LocationDetailUiState(isUnassigned = locationId == -1L, currentNodeId = initialNodeId)
         loadJob = viewModelScope.launch {
             combine(locationRepository.getAllLocations(), storageRepository.observeNodes(), itemRepository.getAllItems(),
                 brandRepository.getAllBrands(), categoryRepository.getAllCategories()) { rooms, nodes, items, brands, categories ->

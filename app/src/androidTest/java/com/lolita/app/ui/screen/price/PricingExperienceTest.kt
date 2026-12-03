@@ -238,6 +238,11 @@ class PricingExperienceTest {
             preferences.setShowTotalPrice(false)
             compose.waitUntil(5_000) { compose.onAllNodes(hasText("¥", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
             compose.onAllNodes(hasContentDescription("¥", substring = true), useUnmergedTree = true).assertCountEquals(0)
+            if (mode == "calendar") {
+                compose.waitUntil(5_000) { compose.onAllNodesWithText("待付").fetchSemanticsNodes().isNotEmpty() }
+                compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("前往显示设置"))
+                compose.onNodeWithText("前往显示设置").assertIsDisplayed()
+            }
             capture("privacy-$mode")
             preferences.setShowTotalPrice(true)
             compose.waitUntil(5_000) { compose.onAllNodes(hasText("¥", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }

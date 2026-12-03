@@ -125,6 +125,7 @@ fun WishlistContent(
     viewModel: WishlistViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val showMoney = com.lolita.app.ui.screen.price.pricingMoneyVisible()
     val deleteError by viewModel.errorMessage.collectAsState()
     var itemToDelete by remember { mutableStateOf<Item?>(null) }
 
@@ -232,6 +233,7 @@ fun WishlistContent(
                     ) {
                         WishlistItemCard(
                             item = item,
+                            showMoney = showMoney,
                             onClick = { onNavigateToDetail(item.id) },
                             modifier = Modifier
                                 .skinItemAppear(index)
@@ -247,9 +249,13 @@ fun WishlistContent(
 @Composable
 private fun WishlistItemCard(
     item: Item,
+    showMoney: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val referencePrice by remember(item.id) {
+        com.lolita.app.di.AppModule.orderRepository().observeReferencePrice(item.id)
+    }.collectAsState(initial = null)
     val borderColor = when (item.priority) {
         ItemPriority.HIGH -> MaterialTheme.colorScheme.primary
         ItemPriority.MEDIUM -> MaterialTheme.colorScheme.tertiary
@@ -332,12 +338,17 @@ private fun WishlistItemCard(
                         )
                     }
                 }
-                if (item.description.isNotEmpty()) {
+                referencePrice?.let { price ->
+                    Text(if (showMoney) "参考 ${com.lolita.app.ui.screen.price.formatPriceAmount(price.amount)}" else "已记参考价",
+                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                }
+                val summary = remember(item.description, showMoney) { wishlistNoteSummary(item.description, showMoney) }
+                if (summary.isNotEmpty()) {
                     Text(
-                        item.description,
+                        summary,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -346,6 +357,15 @@ private fun WishlistItemCard(
         }
     }
 }
+
+private val wishlistLink = Regex("""https?://[^\s，。；、）】]+""", RegexOption.IGNORE_CASE)
+
+private val wishlistExplicitAmount = Regex("""[¥￥]\s*\d|\d\s*元""")
+
+internal fun wishlistNoteSummary(note: String, showMoney: Boolean): String = note.lineSequence()
+    .map { wishlistLink.replace(it, "").trim(' ', '\t', '：', ':', '·') }
+    .firstOrNull { it.isNotBlank() && (showMoney || !wishlistExplicitAmount.containsMatchIn(it)) }
+    .orEmpty()
 
 @Composable
 private fun WishlistItemCardSkeleton(modifier: Modifier = Modifier) {

@@ -37,7 +37,8 @@ private data class NodeMoveTarget(val node: StorageNode, val roomId: Long, val p
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LocationDetailScreen(locationId: Long, onBack: () -> Unit, onItemClick: (Long) -> Unit,
-    viewModel: LocationDetailViewModel = viewModel(), onAddItem: (roomId: Long, nodeId: Long?) -> Unit = { _, _ -> }) {
+    viewModel: LocationDetailViewModel = viewModel(), onAddItem: (roomId: Long, nodeId: Long?) -> Unit = { _, _ -> },
+    initialNodeId: Long? = null) {
     val state by viewModel.uiState.collectAsState()
     val skin = LocalLolitaSkin.current
     val listState = rememberLazyListState()
@@ -55,10 +56,12 @@ fun LocationDetailScreen(locationId: Long, onBack: () -> Unit, onItemClick: (Lon
     var coverPreview by remember { mutableStateOf<String?>(null) }
     val currentNode = state.nodes.find { it.id == state.currentNodeId }
     val canCreate = !state.isUnassigned && (currentNode == null || currentNode.parentNodeId == null)
-    LaunchedEffect(locationId) { viewModel.loadLocation(locationId) }
+    LaunchedEffect(locationId, initialNodeId) { viewModel.loadLocation(locationId, initialNodeId) }
     LaunchedEffect(state.currentNodeId) { listState.scrollToItem(0) }
     LaunchedEffect(state.errorMessage) { state.errorMessage?.let { snackbar.showSnackbar(it); viewModel.clearError() } }
-    val goBack = { if (!state.isSaving && !viewModel.openParent()) onBack() }
+    val goBack = {
+        if (!state.isSaving && (state.currentNodeId == initialNodeId || !viewModel.openParent())) onBack()
+    }
     BackHandler(state.currentNodeId != null || state.isSaving) { goBack() }
     Scaffold(containerColor = Color.Transparent, snackbarHost = { SnackbarHost(snackbar) }, topBar = {
         GradientTopAppBar(title = { Text(currentNode?.name ?: state.location?.name ?: if (state.isUnassigned) "未设置位置" else "位置详情") },

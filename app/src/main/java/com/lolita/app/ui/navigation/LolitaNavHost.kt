@@ -13,6 +13,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -29,6 +31,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.offset
@@ -173,6 +177,10 @@ fun LolitaNavHost(
     imageTaskBarViewModel: ImageTaskBarViewModel = viewModel()
 ) {
     val activeEntry by navController.currentBackStackEntryAsState()
+    var squareDetailVisible by remember { mutableStateOf(false) }
+    val currentRoute = activeEntry?.destination?.route
+    val showMainNavigation = currentRoute != Screen.ItemDetail.route &&
+        currentRoute != Screen.DisplaySettings.route && !(currentRoute == Screen.Square.route && squareDetailVisible)
     LaunchedEffect(openQuickOutfit, activeEntry?.id) {
         if (openQuickOutfit && activeEntry != null) {
             navController.navigate(Screen.QuickOutfitLog.route) { launchSingleTop = true }
@@ -204,7 +212,8 @@ fun LolitaNavHost(
             ImageTaskBar(globalTasks, onOpenTasks = {
                 navController.navigate(Screen.ImageTasks.route) { launchSingleTop = true }
             })
-            NavigationBar(
+            if (!showMainNavigation) Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+            if (showMainNavigation) NavigationBar(
                 modifier = Modifier
                     .windowInsetsPadding(WindowInsets.navigationBars)
                     .height(with(LocalDensity.current) { 48.dp + MaterialTheme.typography.labelMedium.lineHeight.toDp() })
@@ -311,7 +320,8 @@ fun LolitaNavHost(
                 com.lolita.app.ui.screen.square.SquareScreen(
                     onEditDraft = { id -> navController.navigate(Screen.ItemEdit.createRoute(defaultStatus = "WISHED", draftId = id)) },
                     onOpenItem = { id -> navController.navigate(Screen.ItemDetail.createRoute(id)) }, viewModel = square,
-                    onOpenWishlist = { navController.navigate(Screen.Wishlist.route) { launchSingleTop = true } })
+                    onOpenWishlist = { navController.navigate(Screen.Wishlist.route) { launchSingleTop = true } },
+                    onDetailVisibilityChanged = { squareDetailVisible = it })
             }
             listOf(Screen.ItemList.route, Screen.Wishlist.route).forEach { homeRoute ->
             composable(homeRoute) {
@@ -385,7 +395,8 @@ fun LolitaNavHost(
                         navController.navigate(Screen.TryOn.createRoute(itemId = id))
                     },
                     onNavigateToMannequin = { id -> navController.navigate(Screen.Mannequin.createRoute(id)) },
-                    onNavigateToLocation = { id -> navController.navigate(Screen.LocationDetail.createRoute(id)) },
+                    onNavigateToStorage = { room, node -> navController.navigate(Screen.LocationDetail.createRoute(room, node)) },
+                    onNavigateToCoordinate = { id -> navController.navigate(Screen.CoordinateDetail.createRoute(id)) },
                     onSupplement = { id -> navController.navigate(Screen.ItemSourceSupplement.createRoute(id)) },
                     onCopyToNew = { id -> navController.navigate(Screen.ItemEdit.createRoute(draftId = id)) }
                 )
@@ -641,6 +652,7 @@ fun LolitaNavHost(
             composable(Screen.Stats.route) {
                 CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this@composable) {
                 StatsPageScreen(
+                    onOpenAmountSettings = { navController.navigate(Screen.DisplaySettings.route) },
                     onNavigateToLedger = { priceId -> navController.navigate(Screen.PaymentManage.createRoute(priceId)) },
                     onNavigateToOrder = { itemId -> navController.navigate(Screen.PriceManage.createRoute(itemId)) },
                     onNavigateToPayment = { priceId, stageId -> navController.navigate(Screen.PaymentEdit.createRoute(priceId, stageId = stageId)) },
@@ -652,6 +664,10 @@ fun LolitaNavHost(
                     }
                 )
                 } // LocalNavAnimatedVisibilityScope
+            }
+
+            composable(Screen.DisplaySettings.route) {
+                com.lolita.app.ui.screen.settings.AmountDisplaySettingsScreen(onBack = { navController.popBackStack() })
             }
 
             // Settings
@@ -782,7 +798,10 @@ fun LolitaNavHost(
             // Location Detail
             composable(
                 route = Screen.LocationDetail.route,
-                arguments = listOf(navArgument("locationId") { type = NavType.LongType }),
+                arguments = listOf(
+                    navArgument("locationId") { type = NavType.LongType },
+                    navArgument("nodeId") { type = NavType.LongType; defaultValue = 0L }
+                ),
                 enterTransition = { fadeIn(animationSpec = tween(300)) },
                 exitTransition = { fadeOut(animationSpec = tween(300)) },
                 popEnterTransition = { fadeIn(animationSpec = tween(300)) },
@@ -792,6 +811,7 @@ fun LolitaNavHost(
                 CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this@composable) {
                 LocationDetailScreen(
                     locationId = locationId,
+                    initialNodeId = backStackEntry.arguments?.getLong("nodeId")?.takeIf { it > 0 },
                     onBack = { navController.popBackStack() },
                     onItemClick = { itemId -> navController.navigate(Screen.ItemDetail.createRoute(itemId)) },
                     onAddItem = { roomId, nodeId -> navController.navigate(Screen.ItemEdit.createRoute(

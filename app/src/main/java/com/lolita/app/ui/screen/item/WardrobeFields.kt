@@ -22,12 +22,12 @@ import com.lolita.app.ui.theme.LolitaSkin
 
 @Composable
 fun WardrobeCategorySelector(selectedCategoryId: Long, categories: List<Category>, onCategorySelected: (Long) -> Unit,
-    enabled: Boolean = true, isError: Boolean = false, preferredFamily: WardrobeFamily? = null) {
+    enabled: Boolean = true, isError: Boolean = false, preferredFamily: WardrobeFamily? = null, emptyLabel: String? = null) {
     var show by remember { mutableStateOf(false) }
     val selected = categories.firstOrNull { it.id == selectedCategoryId }
     OutlinedButton(onClick = { show = true }, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
         Text(selected?.let { "${it.categorySemantic.family.label} · ${it.name}" }
-            ?: preferredFamily?.let { "${it.label} · 选择类型 *" } ?: "选择品类与类型 *",
+            ?: emptyLabel ?: preferredFamily?.let { "${it.label} · 选择类型 *" } ?: "选择品类与类型 *",
             color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
     }
     if (show) {

@@ -96,14 +96,15 @@ fun GalleryCard(
 }
 
 @Composable
-internal fun BoxScope.GalleryCardCaption(title: String, subtitle: String?, detailLine: String = "") {
+internal fun BoxScope.GalleryCardCaption(title: String, subtitle: String?, detailLine: String = "", strongContrast: Boolean = false) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .align(Alignment.BottomCenter)
             .background(
                 Brush.verticalGradient(
-                    listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f))
+                    if (strongContrast) listOf(Color.Black.copy(alpha = .64f), Color.Black.copy(alpha = .91f))
+                    else listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f))
                 )
             )
             .padding(horizontal = 8.dp, vertical = 6.dp)

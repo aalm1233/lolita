@@ -123,6 +123,8 @@ sealed interface Screen {
         override val route = "settings"
     }
 
+    data object DisplaySettings : Screen { override val route = "display_settings" }
+
     data object Laboratory : Screen { override val route = "laboratory" }
 
     data object AiConfiguration : Screen { override val route = "ai_configuration" }
@@ -234,8 +236,9 @@ sealed interface Screen {
     }
 
     data object LocationDetail : Screen {
-        override val route = "location_detail/{locationId}"
-        fun createRoute(locationId: Long): String = "location_detail/$locationId"
+        override val route = "location_detail/{locationId}?nodeId={nodeId}"
+        fun createRoute(locationId: Long, nodeId: Long? = null): String =
+            "location_detail/$locationId" + (nodeId?.let { "?nodeId=$it" } ?: "")
     }
 
 }

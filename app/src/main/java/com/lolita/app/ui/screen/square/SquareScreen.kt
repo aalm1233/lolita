@@ -19,6 +19,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -35,7 +37,7 @@ import com.lolita.app.ui.theme.skin.icon.SkinIcon
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SquareScreen(onEditDraft:(String)->Unit,onOpenItem:(Long)->Unit,viewModel:SquareViewModel=viewModel(),onOpenWishlist:()->Unit={}) {
+fun SquareScreen(onEditDraft:(String)->Unit,onOpenItem:(Long)->Unit,viewModel:SquareViewModel=viewModel(),onOpenWishlist:()->Unit={},onDetailVisibilityChanged:(Boolean)->Unit={}) {
     val catalog by viewModel.catalog.collectAsState()
     val showAmounts by viewModel.showAmounts.collectAsState(initial=false)
     val multi by viewModel.multiOpen.collectAsState()
@@ -51,6 +53,9 @@ fun SquareScreen(onEditDraft:(String)->Unit,onOpenItem:(Long)->Unit,viewModel:Sq
     LaunchedEffect(message){message?.let { snack.showSnackbar(it);viewModel.clearMessage() }}
     LaunchedEffect(registration){registration?.let { r->viewModel.consumedRegistration();r.itemId?.let(onOpenItem)?:r.draftId?.let(onEditDraft) }}
     val event=catalog?.let { c -> c.events.find { it.id==eventId && SquareVisibility.event(c, it) } }
+    val reportDetailVisibility by rememberUpdatedState(onDetailVisibilityChanged)
+    LaunchedEffect(event != null) { reportDetailVisibility(event != null) }
+    DisposableEffect(Unit) { onDispose { reportDetailVisibility(false) } }
     val selectedSku by viewModel.skuKey.collectAsState()
     val step by viewModel.step.collectAsState();val parts by viewModel.selectedParts.collectAsState()
     val unitJson by viewModel.unitsJson.collectAsState();val unitIndex by viewModel.unitIndex.collectAsState()
@@ -76,7 +81,9 @@ fun SquareScreen(onEditDraft:(String)->Unit,onOpenItem:(Long)->Unit,viewModel:Sq
             }
         },topBar={if(event!=null)GradientTopAppBar(title={Text(if(choosing)listOf("选择完整规格","拆出我的物品","挑选对应资料","登记预览")[step.coerceIn(0,3)] else "商品详情")},
             modifier=Modifier.testTag("square-detail-topbar"),
-            navigationIcon={IconButton(onClick=viewModel::back,enabled=busy==null){SkinIcon(IconKey.ArrowBack)}})}){padding->
+            navigationIcon={IconButton(onClick=viewModel::back,enabled=busy==null,
+                modifier=Modifier.semantics { contentDescription = "返回" }){SkinIcon(IconKey.ArrowBack)}},
+            actions = { Spacer(Modifier.width(if (LolitaSkin.current.skinType == com.lolita.app.ui.theme.SkinType.COUNTRY) 52.dp else 48.dp)) })}){padding->
         Box(Modifier.fillMaxSize().then(if(event==null)Modifier.statusBarsPadding() else Modifier).padding(padding).consumeWindowInsets(padding)) {
             when {
                 event==null->PullToRefreshBox(isRefreshing=refreshing,onRefresh=viewModel::refresh,modifier=Modifier.fillMaxSize().testTag("square-refresh")) {

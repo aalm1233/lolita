@@ -22,6 +22,8 @@
 
 ## 项目事实
 
+- 2.79.2／173 采纳 agy 实际体验建议：衣橱固定一级页签，独立服饰筛选和排序，心愿保持完整备注并展示已有参考价；物品详情前置收纳及套装入口，金额隐藏仍显示付款状态。年历、预算及心愿统计可进入显示设置；广场两种模式直切，色系和可信风格分组，商品详情收敛底部导航。Room34/备份16、付款口径、图片与广场协议不变。范围、前置七皮肤稿与验收见 `docs/plans/2026-12-03-agy-review.md`。
+
 - 2.79.1／172 广场瀑布流复用首页服装画廊的图片内渐层标题和店铺，去掉图下说明，点图打开商品详情。源码和标签 `fa9f4e17` 已推至 master。两个去重设备方法、七皮肤浅暗、320dp 两倍字、真实 IME、原签名覆盖及原设置摘要核验通过。GitHub 和 Gitee 同 APK 匿名完整下载与 HEAD 通过，Gitee 公开更新接口两次 403 和 App 检查失败分别记录。设计见 `docs/plans/2026-11-30-square-gallery-cards.md`，发布见 `docs/square-gallery-cards-release-2.79.1-verification.json`。
 
 - 2.79.0／171 广场新增可选瀑布流，实际选中封面完整 Fit，普通字号双列错落，大字单列，独立记忆展示方式。源码和标签 `71007e67` 已推至 master，3 个去重设备方法、七皮肤浅暗、320dp 两倍字及真实 IME 通过。提交归档原签名 Release、2.78.14 覆盖保全原设置、双渠道同 APK 匿名完整下载及 App 实际检查更新通过。设计见 `docs/plans/2026-11-30-square-waterfall.md`，发布见 `docs/square-waterfall-release-2.79.0-verification.json`。
@@ -426,7 +428,7 @@ bash run_device_test.sh            # 运行 UI 自动化测试套件
 
 ## 版本号
 
-- 刷新版本号：`versionCode + 1`，`versionName` 顺延（当前 versionCode=172, versionName="2.79.1"）。
+- 刷新版本号：`versionCode + 1`，`versionName` 顺延（当前 versionCode=173, versionName="2.79.2"）。
 - 新功能升 minor，常规修复升 patch，大改/不兼容升 major。
 
 ## 提交、推送与发布

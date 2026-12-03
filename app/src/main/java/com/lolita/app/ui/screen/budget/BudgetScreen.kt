@@ -25,14 +25,14 @@ import java.time.format.DateTimeFormatter
 fun budgetMoney(cents: Long): String = "¥" + BigDecimal.valueOf(cents, 2).toPlainString()
 
 @Composable
-fun BudgetContent(viewModel: BudgetViewModel = viewModel(), onNavigateToOrder: (Long) -> Unit = {}, onNavigateToLedger: (Long) -> Unit = {}) {
+fun BudgetContent(viewModel: BudgetViewModel = viewModel(), onNavigateToOrder: (Long) -> Unit = {}, onNavigateToLedger: (Long) -> Unit = {}, onOpenAmountSettings: () -> Unit = {}) {
     val state by viewModel.state.collectAsState()
-    BudgetBody(state, viewModel::changeMonth, viewModel::resetEditor, viewModel::save, viewModel::remove, viewModel::retry, onNavigateToOrder, onNavigateToLedger)
+    BudgetBody(state, viewModel::changeMonth, viewModel::resetEditor, viewModel::save, viewModel::remove, viewModel::retry, onNavigateToOrder, onNavigateToLedger, onOpenAmountSettings)
 }
 
 @Composable
 fun BudgetBody(state: BudgetUiState, onMonth: (Long) -> Unit, onEditor: () -> Unit,
-    onSave: (String) -> Unit, onRemove: () -> Unit, onRetry: () -> Unit = {}, onNavigateToOrder: (Long) -> Unit = {}, onNavigateToLedger: (Long) -> Unit = {}) {
+    onSave: (String) -> Unit, onRemove: () -> Unit, onRetry: () -> Unit = {}, onNavigateToOrder: (Long) -> Unit = {}, onNavigateToLedger: (Long) -> Unit = {}, onOpenAmountSettings: () -> Unit = {}) {
     val skin = LolitaSkin.current
     val scroll = rememberLazyListState()
     ObserveSkinScroll(scroll)
@@ -60,7 +60,7 @@ fun BudgetBody(state: BudgetUiState, onMonth: (Long) -> Unit, onEditor: () -> Un
                 ShimmerLine(widthFraction = 0.8f)
             } } }
         } else if (!state.showMoney) {
-            item { LolitaSection("金额已隐藏") { row { Text("请在个人页开启「显示金额」后查看和管理预算。") } } }
+            item { com.lolita.app.ui.screen.stats.HiddenAmountNotice(onOpenAmountSettings) }
         } else {
             state.error?.let { error -> item { Text(error, color = MaterialTheme.colorScheme.error)
                 if (state.summary == null) TextButton(onClick = onRetry) { Text("重新加载预算") }

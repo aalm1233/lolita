@@ -179,9 +179,8 @@ class SquarePolishTest {
         val feed = compose.onNodeWithTag("square-feed")
         val display = compose.onNodeWithTag("square-display")
         fun selectMode(current: String, next: String) {
+            compose.onNodeWithContentDescription("展示方式，当前$current").assertIsDisplayed()
             display.performClick()
-            compose.onNodeWithText(current).assertIsSelected()
-            compose.onNodeWithText(next).performClick()
             compose.waitUntil(5000) { model!!.waterfall.value == (next == "瀑布流") }
         }
 

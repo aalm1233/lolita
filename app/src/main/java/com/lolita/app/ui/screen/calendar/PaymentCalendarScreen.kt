@@ -236,7 +236,8 @@ fun PaymentCalendarContent(
     viewModel: PaymentCalendarViewModel = viewModel(),
     modifier: Modifier = Modifier,
     onRecordPayment: (Long, Long?) -> Unit = { _, _ -> },
-    onViewUndated: () -> Unit = {}
+    onViewUndated: () -> Unit = {},
+    onOpenAmountSettings: () -> Unit = {}
 ) {
     val showMoney = com.lolita.app.ui.screen.price.pricingMoneyVisible()
     val uiState by viewModel.uiState.collectAsState()
@@ -395,7 +396,7 @@ fun PaymentCalendarContent(
                 Text("按实际付款日期统计已付，按应付日期统计待付。", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 TextButton(onClick = onViewUndated) { Text("查看日期待定金额与预算") }
-                if (!showMoney) Text("金额已隐藏；记付款时将显示金额。", style = MaterialTheme.typography.bodySmall)
+                if (!showMoney) com.lolita.app.ui.screen.stats.HiddenAmountNotice(onOpenAmountSettings)
             }
             val selectedPayments = uiState.selectedMonth?.let { month ->
                 getPaymentsForMonth(uiState.yearPayments, uiState.currentYear, month)
@@ -678,6 +679,10 @@ private fun MonthCard(
             )
             // Reserve consistent 2-line space for amounts so all cards
             // have the same layout regardless of data
+            if (stats != null && !showMoney) {
+                if (stats.paidCount > 0) Text("已付", fontSize = 9.sp, lineHeight = 10.sp, color = paidColor())
+                if (stats.unpaidCount > 0) Text("待付", fontSize = 9.sp, lineHeight = 10.sp, color = primaryColor)
+            }
             if (hasPayments && showMoney) {
                 if (stats.paidTotal > 0) {
                     Text(

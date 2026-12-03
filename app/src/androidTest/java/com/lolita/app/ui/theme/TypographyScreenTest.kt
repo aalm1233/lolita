@@ -62,7 +62,7 @@ class TypographyScreenTest {
                 val focus=remember{FocusRequester()}
                 Scaffold(containerColor=MaterialTheme.colorScheme.background,contentWindowInsets=WindowInsets(0,0,0,0),topBar={
                     if(page.value in listOf("home","search")) Surface(color=MaterialTheme.colorScheme.primaryContainer){Column(Modifier.statusBarsPadding()){
-                        if(page.value=="home")NormalModeBar(pager,{}, {},false,{},filterCount.value,SortOption.entries.first(),true,true,{},{},IconKey.GridView)
+                        if(page.value=="home")NormalModeBar(pager,{}, {},{},filterCount.value,SortOption.entries.first(),true,true,{},{},IconKey.GridView)
                         else SearchModeBar(input,{input=it},{page.value="home"},focus,"搜索物品")
                     }} else GradientTopAppBar(title={Text("衣橱与试衣",Modifier.testTag("typeAppBar"))},navigationIcon={IconButton(onClick={}){SkinIcon(IconKey.ArrowBack)}})
                 },bottomBar={Surface{Column(Modifier.fillMaxWidth().imePadding().padding(16.dp)){
@@ -117,14 +117,16 @@ class TypographyScreenTest {
         for(count in listOf(0,3,12)) {
             compose.runOnIdle{filterCount.value=count}
             for(label in listOf("位置","服饰","套装","心愿"))complete(compose.onNode(hasText(label) and hasAnyAncestor(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)), useUnmergedTree = true))
-            val badge=compose.onNodeWithTag("homeFilterBadge")
+            val badge=compose.onNodeWithTag("homeFilterBadge",useUnmergedTree=true)
             if(count==0)badge.assertDoesNotExist() else {
                 badge.assertIsDisplayed()
                 complete(compose.onNode(hasText("$count") and hasAnyAncestor(hasTestTag("homeFilterBadge")),useUnmergedTree=true))
                 val badgeBounds=badge.getUnclippedBoundsInRoot()
                 val buttonBounds=compose.onNodeWithTag("homeFilterButton").getUnclippedBoundsInRoot()
-                assertTrue("Filter lower half must remain clear",badgeBounds.bottom<=buttonBounds.top+(buttonBounds.bottom-buttonBounds.top)/2f)
-                assertTrue("Badge stays inside filter width",badgeBounds.left>=buttonBounds.left && badgeBounds.right<=buttonBounds.right)
+                assertTrue("Filter action stays touchable", (buttonBounds.bottom - buttonBounds.top) >= 48.dp)
+                assertTrue("Count stays inside the filter action", badgeBounds.left >= buttonBounds.left &&
+                    badgeBounds.right <= buttonBounds.right && badgeBounds.top >= buttonBounds.top &&
+                    badgeBounds.bottom <= buttonBounds.bottom)
             }
             capture("$prefix-filter-$count")
         }

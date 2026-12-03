@@ -11,6 +11,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -85,7 +87,9 @@ fun ItemDetailScreen(
     onNavigateToMaterial: (Long) -> Unit = {},
     onSupplement: (Long) -> Unit = {},
     onViewMaterial: (Long) -> Unit = onNavigateToMaterial,
-    onNavigateToRecordPayment: (Long) -> Unit = {}
+    onNavigateToRecordPayment: (Long) -> Unit = {},
+    onNavigateToStorage: (Long, Long?) -> Unit = { room, _ -> onNavigateToLocation(room) },
+    onNavigateToCoordinate: (Long) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val sourceRecords by viewModel.sourceRecords.collectAsState()
@@ -219,15 +223,15 @@ fun ItemDetailScreen(
                 GradientTopAppBar(
                     title = { Text("物品详情") },
                     navigationIcon = {
-                        IconButton(onClick = onBack) {
+                        IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = "返回" }) {
                             SkinIcon(IconKey.ArrowBack)
                         }
                     },
                     actions = {
-                        IconButton(onClick = { onEdit(itemId) }) {
+                        IconButton(onClick = { onEdit(itemId) }, modifier = Modifier.semantics { contentDescription = "编辑物品" }) {
                             SkinIcon(IconKey.Edit)
                         }
-                        IconButton(onClick = { showDeleteDialog = true }) {
+                        IconButton(onClick = { showDeleteDialog = true }, modifier = Modifier.semantics { contentDescription = "删除物品" }) {
                             SkinIcon(IconKey.Delete, tint = MaterialTheme.colorScheme.error)
                         }
                     }
@@ -416,6 +420,25 @@ fun ItemDetailScreen(
                             }
                         }
 
+                        val locationId = item.locationId?.takeIf { item.status.supportsStorage }
+                        val coordinate = uiState.coordinates.firstOrNull { it.id == item.coordinateId }
+                        if (locationId != null || item.coordinateId != null) {
+                            LolitaCard(variant = CardVariant.COMPACT, modifier = Modifier.fillMaxWidth()) {
+                                Column {
+                                    if (locationId != null) {
+                                        val path = com.lolita.app.domain.model.StorageTree.pathFor(
+                                            locationId, item.storageNodeId, uiState.locations, uiState.storageNodes)
+                                        ItemDetailLink("存放位置", path) { onNavigateToStorage(locationId, item.storageNodeId) }
+                                    }
+                                    coordinate?.let { value ->
+                                        ItemDetailLink("所属套装", value.name) { onNavigateToCoordinate(value.id) }
+                                    } ?: if (item.coordinateId != null) {
+                                        DetailRow("所属套装", "资料暂不可用")
+                                    } else Unit
+                                }
+                            }
+                        }
+
                         ItemOrderSummary(
                             item = item,
                             uiState = uiState,
@@ -471,15 +494,6 @@ fun ItemDetailScreen(
                                 )
                             }
 
-                            item.coordinateId?.let { coordinateId ->
-                                row {
-                                    DetailRow(
-                                        label = "所属套装",
-                                        value = uiState.coordinates.find { it.id == coordinateId }?.name ?: "资料暂不可用"
-                                    )
-                                }
-                            }
-
                             item.colors.takeIf { it.isNotEmpty() }?.let { colors ->
                                 if (colors.isNotEmpty()) {
                                     row {
@@ -514,14 +528,6 @@ fun ItemDetailScreen(
                         WardrobeSpecificationDetails(
                             uiState.categories.firstOrNull { it.id == item.categoryId }?.categorySemantic ?: com.lolita.app.domain.model.CategorySemantic.UNCONFIRMED,
                             com.lolita.app.domain.model.WardrobeSpecifications.decode(item.specificationsJson), item.composition)
-
-                        item.locationId?.takeIf { item.status.supportsStorage }?.let { roomId ->
-                            LolitaSection("存放位置") {
-                                row { TextButton(onClick = { onNavigateToLocation(roomId) }, modifier = Modifier.fillMaxWidth()) {
-                                    Text(com.lolita.app.domain.model.StorageTree.pathFor(roomId, item.storageNodeId, uiState.locations, uiState.storageNodes))
-                                } }
-                            }
-                        }
 
                         item.parentItemId?.let { parentId ->
                             val parent = uiState.allItems.find { it.id == parentId }
@@ -692,6 +698,17 @@ fun ItemDetailScreen(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
+private fun ItemDetailLink(label: String, value: String, onClick: () -> Unit) {
+    TextButton(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.bodyMedium)
+        }
+        SkinIcon(IconKey.KeyboardArrowRight, modifier = Modifier.size(18.dp))
+    }
+}
+
+@Composable
 internal fun ItemOrderSummary(
     item: Item,
     uiState: ItemEditUiState,
@@ -755,9 +772,18 @@ internal fun ItemOrderSummary(
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary)
-                    if (currentOrder.binding?.purchaseRecordStatus != com.lolita.app.data.local.entity.PurchaseRecordStatus.TRACKED) {
+                    if (orderStatus == PurchaseRecordStatus.TRACKED) {
+                        val paymentStatus = when {
+                            remainingAmount <= 0.005 -> "已结清"
+                            item.status == ItemStatus.PENDING_BALANCE -> "待补尾款"
+                            else -> "待付款"
+                        }
+                        Text(paymentStatus, style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    if (orderStatus != PurchaseRecordStatus.TRACKED) {
                         Text(
-                            if (currentOrder.binding?.purchaseRecordStatus == com.lolita.app.data.local.entity.PurchaseRecordStatus.HISTORICAL_OWNED)
+                            if (orderStatus == PurchaseRecordStatus.HISTORICAL_OWNED)
                                 "历史已购，付款记录未补全" else "历史付款资料待核对",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant

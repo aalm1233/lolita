@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lolita · 衣橱与广场体验稿</title>
+<style>
+:root{color-scheme:light dark;font:15px/1.42 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;padding:24px;background:#252029;color:#fff}
+header{max-width:1500px;margin:auto auto 20px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+h1{font-size:24px;margin:0 auto 0 0} select,button{font:inherit} label{display:flex;gap:6px;align-items:center}
+.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,306px),1fr));gap:18px;max-width:1500px;margin:auto}
+.phone{height:650px;position:relative;overflow:hidden;background:var(--bg);color:var(--ink);border:2px solid var(--edge);border-radius:var(--frame);display:flex;flex-direction:column;padding:8px 14px 14px;gap:10px}
+.phone:before{content:"";position:absolute;inset:0;background:var(--art) center top/cover;opacity:.12;pointer-events:none}
+.phone>*{position:relative}.phone h2{margin:6px 0 0;font-size:18px}.phone h3{margin:0;font-size:16px}
+nav,.tools,.action,.tabs{display:flex;align-items:center;justify-content:space-between;gap:6px}
+nav{font-size:14px;height:44px;border-bottom:1px solid var(--edge);background:var(--bg)}
+.tools{min-height:44px;background:var(--card);padding:5px 8px;border-radius:var(--radius);flex-wrap:wrap}
+small{font-size:13px;color:var(--soft)}strong{font-weight:650}.active{color:var(--accent);font-weight:700}
+.card,.sheet,.cell,.button{background:var(--card);border:1px solid var(--edge);border-radius:var(--radius);padding:10px}
+.sheet{margin-top:auto;padding:14px;box-shadow:0 -8px 22px #0003;display:grid;gap:11px}
+.grid,.months{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.months{grid-template-columns:repeat(4,1fr)}
+.cell{min-height:63px}.cell small{display:block}.button{display:inline-block;background:var(--accent);color:var(--on);font-weight:650;text-align:center;padding:8px 12px}
+.card dl{margin:0}.card dt{color:var(--soft)}.card dd{margin:0 0 8px}.chip{display:inline-block;padding:4px 9px;margin:2px;border:1px solid var(--edge);border-radius:30px}
+.photo{min-height:100px;border-radius:var(--radius);background:var(--photo) center/cover,var(--edge);position:relative;overflow:hidden}
+.photo.full{min-height:207px;background-size:contain;background-repeat:no-repeat;background-color:var(--card)}
+.photo span{position:absolute;inset:auto 0 0;font-size:14px;color:white;background:linear-gradient(transparent,#160f1deb);padding:25px 9px 8px}
+.foot{margin-top:auto;display:grid;gap:8px}.row{padding:10px 0;border-bottom:1px solid var(--edge)}.quote{font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--soft)}
+.phone.big{font-size:17px;height:auto;min-height:650px}.phone.big .tools,.phone.big nav{height:auto;min-height:44px}.phone.big small{font-size:15px}
+</style>
+<header><h1>Lolita · 衣橱与广场体验稿</h1>
+<label>皮肤 <select id="skin"></select></label>
+<label><input type="checkbox" id="dark">暗色</label>
+<label><input type="checkbox" id="big">窄屏大字</label>
+</header>
+<main class="board" id="board">
+<section class="phone"><h2>衣橱 · 找衣服</h2><nav><span>⌕</span><span>位置</span><span class="active">服饰</span><span>套装</span><span>心愿</span></nav>
+<div class="tools"><small>共 12 件</small><span>筛选 2</span><span>排序 ↑↓</span><span>网格</span></div>
+<div class="grid"><div class="card"><div class="photo"></div><strong>月见草 OP</strong><br><small>连衣裙 · 深蓝</small></div><div class="card"><div class="photo"></div><strong>蕾丝立领衬衫</strong><br><small>衬衫 · 米白</small></div></div>
+<div class="foot"><span class="button">＋ 添加物品</span><nav><b>首页</b><span>广场</span><span>穿搭</span><span>统计</span><span>个人</span></nav></div>
+</section>
+<section class="phone"><h2>衣橱 · 筛选</h2><nav><span>⌕</span><span>位置</span><span class="active">服饰</span><span>套装</span><span>心愿</span></nav><div class="grid"><div class="card photo"></div><div class="card photo"></div></div>
+<div class="sheet"><h3>筛选服饰</h3><div class="row">品类与类型 <span class="active">裙装 ›</span></div><div class="row">存放位置 <small>全部位置 ›</small></div><div class="row">尺码 <small>全部尺码</small></div><div>颜色　<span class="chip active">深蓝</span><span class="chip">米白</span></div><div class="action"><span class="active">重置</span><span class="button">查看 12 件</span></div></div>
+</section>
+<section class="phone"><h2>‹　物品详情</h2><div class="photo full"></div><h3>月见草 OP <span class="chip">已拥有</span></h3><div class="card"><div class="action"><span>存放位置</span><strong>衣帽间 / 深色裙区 ›</strong></div><div class="action"><span>所属套装</span><strong>晚星系列 ›</strong></div></div>
+<div class="card"><div class="action"><h3>价格与付款</h3><small>查看 ›</small></div><small>已结清</small></div><div class="card"><h3>基本信息</h3><small>连衣裙 · 深蓝</small></div></section>
+<section class="phone"><h2>心愿 · 列表与详情</h2><nav><span>⌕</span><span>位置</span><span>服饰</span><span>套装</span><span class="active">心愿</span></nav>
+<div class="card"><div class="action"><strong>雾绒斗篷</strong><span class="chip">高</span></div><div class="quote">留意下一批灰蓝配色</div></div><div class="card"><div class="action"><strong>林间绒帽</strong><span class="chip">中</span></div><small>独立参考价</small></div>
+<div class="card"><h3>价格与付款</h3><small>尚未记录参考价或订单</small></div><div class="card"><h3>备注</h3><p>原始购买笔记和商品资料仍在这里查看。</p></div>
+</section>
+<section class="phone"><h2>统计 · 付款年历</h2><div class="tabs"><span>总览</span><span class="active">付款年历</span><span>消费分布</span><span>消费趋势　›</span></div><div class="action"><span>‹</span><strong>2026</strong><span>›</span></div>
+<div class="months"><div class="cell">1月<small>已付</small></div><div class="cell">2月</div><div class="cell">3月<small class="active">待付</small></div><div class="cell">4月</div><div class="cell">5月<small>已付 · 待付</small></div><div class="cell">6月</div><div class="cell">7月</div><div class="cell">8月</div><div class="cell">9月</div><div class="cell">10月</div><div class="cell">11月</div><div class="cell">12月</div></div>
+<div class="card"><strong>金额已隐藏</strong><br><span class="active">前往显示设置 ›</span></div><small>查看日期待定金额与预算 ›</small></section>
+<section class="phone"><h2>广场 · 瀑布流</h2><nav><span>⌕</span><b class="active">上新</b><span>再贩</span><span>现货</span><span>尾款</span><span>▥</span><span>筛</span></nav>
+<div class="grid"><div class="photo full"><span>雾蓝旅人<br>示例店铺</span></div><div class="photo"><span>月白花园<br>示例店铺</span></div><div class="photo" style="background:var(--card)"></div><div class="photo full"><span>松间信笺<br>示例店铺</span></div></div>
+<div class="foot"><nav><span>首页</span><b>广场</b><span>穿搭</span><span>统计</span><span>个人</span></nav></div></section>
+<section class="phone"><h2>广场 · 筛选</h2><nav><span>⌕</span><b class="active">上新</b><span>再贩</span><span>现货</span><span>尾款</span><span>▥</span><span>筛</span></nav>
+<div class="sheet"><h3>筛选</h3><div class="row">店铺　<small>全部店铺 ›</small></div><div>色系<br><span class="chip">白</span><span class="chip active">蓝</span><span class="chip">黑</span><span class="chip">粉</span></div><div><small>细分颜色</small><br><span class="chip">雾蓝</span><span class="chip">深蓝</span><span class="chip">湖蓝</span></div><div>风格　<span class="chip">古典</span><span class="chip">甜美</span></div><div class="action"><span class="active">清除</span><span class="button">完成（18）</span></div></div>
+</section>
+<section class="phone"><h2>‹　商品详情</h2><div class="photo full"></div><h3>雾蓝旅人 JSK</h3><small>示例店铺 · 预约开放</small><div class="card">颜色　<span class="chip active">雾蓝</span><span class="chip">月白</span></div><div class="card"><h3>尺码</h3><span class="chip">S</span><span class="chip">M</span><span class="chip">L</span></div>
+<div class="foot"><div class="action"><span class="chip">选多件</span><span class="button">加入心愿</span></div></div></section>
+</main>
+<script>
+const themes=[
+ ['甜美','sweet','fff1f7','fffafe','713c58','a83167','f4c0d5','311b2b','493145','ffe1ef','f6a6ca',26,16],
+ ['哥特','gothic','f0ebf3','fcf7fc','44344e','6f367e','bea6ca','231e2b','332539','f1e7fa','dfa8eb',12,7],
+ ['中华','chinese','fff0dc','fffaef','613c30','a33938','e4bea0','342222','4b302b','ffe9d5','fab99e',12,6],
+ ['古典','classic','faf0e4','fffaf3','554236','83583d','dac0a5','2c2623','3d312a','f8ebde','e0bc92',15,8],
+ ['海军','navy','ebf5fa','f7fbff','294154','2f6185','a9c3d6','182636','283b4f','e2effb','a0cae8',21,9],
+ ['田园','country','f4f3df','fcf9e9','475437','5b713f','c1c69b','252d21','343e2c','ecf3d9','bbd288',29,17],
+ ['维多利亚','victorian','f7ecf7','fff9fe','594059','8c4b80','d7bad4','2e2331','453347','fce8fa','e5b2dc',22,11]
+];
+const root=document.documentElement,skin=document.getElementById('skin'),dark=document.getElementById('dark'),big=document.getElementById('big');
+for(const [i,theme] of themes.entries())skin.add(new Option(theme[0],i));
+const photo='url(../../../../app/src/main/assets/illustrations/empty-wardrobe.png)';
+function apply(){
+ const [,art,bg,card,ink,accent,edge,dbg,dcard,dink,daccent,frame,radius]=themes[skin.value];
+ const colors=dark.checked?[dbg,dcard,dink,daccent,accent,dink,dbg]:[bg,card,ink,accent,edge,ink,'ffffff'];
+ ['bg','card','ink','accent','edge','soft','on'].forEach((name,index)=>root.style.setProperty('--'+name,'#'+colors[index]));
+ root.style.setProperty('--art','url(../../../../app/src/main/res/drawable-nodpi/bg_art_'+art+'.png)');
+ root.style.setProperty('--photo',photo);
+ root.style.setProperty('--frame',frame+'px');
+ root.style.setProperty('--radius',radius+'px');
+ document.querySelectorAll('.phone').forEach(phone=>phone.classList.toggle('big',big.checked));
+ document.getElementById('board').style.maxWidth=big.checked?'320px':'';
+}
+[skin,dark,big].forEach(control=>control.addEventListener('change',apply));apply();
+</script>
+</html>

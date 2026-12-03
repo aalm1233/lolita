@@ -58,6 +58,25 @@ class SquarePresentationTest {
         assertFalse(squareColorFacet("百合戒指")); assertTrue(squareColorFacet("赤雾银"))
     }
 
+    @Test fun familyAndStyleFacetsUseTheSameSkusAsOpening() {
+        val original = catalog()
+        val event = event(original, "bow-bunny-acc-spot")
+        val product = original.products.first { it.id in event.productIds }
+        val sku = product.skus.first()
+        val styled = sku.copy(color = "雾蓝", styleFacts = listOf(
+            SquareStyle("古典风", "商家资料", "风格"), SquareStyle("Bunny OP", "商家资料", "风格")
+        ))
+        val catalog = original.copy(events = listOf(event), products = listOf(product.copy(skus = listOf(styled))))
+        val context = SquareBrowseFilter(shop = event.shopId, kind = "现货", color = "${squareFamilyPrefix}蓝")
+        val filter = context.copy(style = "古典")
+        assertEquals(listOf("古典"), context.candidates(catalog, "style"))
+        assertEquals(listOf(styled.key), filter.rows(catalog, event).map { it.second.key })
+        assertEquals(listOf(styled.key), filter.copy(color = "雾蓝").rows(catalog, event).map { it.second.key })
+        assertNotNull(filter.opening(catalog, event))
+        assertEquals("白", squareColorFamily("生成色"))
+        assertNull(squareColorFamily("蓝色发饰"))
+    }
+
     @Test fun referencePhotosNeverEnterWishEvenWhenHeroCanDisplayThem() {
         val c = catalog(); val e = event(c, "jixiangtian-2025-repeat-drop")
         val choice = SquareBrowseFilter().opening(c, e)!!; val part = SquareBrowse.parts(c, e).single { it.key == choice.key }

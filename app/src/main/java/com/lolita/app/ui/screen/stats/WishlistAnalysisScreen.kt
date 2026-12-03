@@ -135,10 +135,11 @@ class WishlistAnalysisViewModel(
 fun WishlistAnalysisContent(
     viewModel: WishlistAnalysisViewModel = viewModel(),
     modifier: Modifier = Modifier,
-    onNavigateToFilteredList: (filterType: String, filterValue: String, title: String) -> Unit = { _, _, _ -> }
+    onNavigateToFilteredList: (filterType: String, filterValue: String, title: String) -> Unit = { _, _, _ -> },
+    onOpenAmountSettings: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    WishlistAnalysisBody(uiState, modifier, viewModel::selectPriority, onNavigateToFilteredList)
+    WishlistAnalysisBody(uiState, modifier, viewModel::selectPriority, onNavigateToFilteredList, onOpenAmountSettings)
 }
 
 @Composable
@@ -146,7 +147,8 @@ internal fun WishlistAnalysisBody(
     uiState: WishlistAnalysisUiState,
     modifier: Modifier = Modifier,
     onSelectPriority: (Int) -> Unit = {},
-    onNavigateToFilteredList: (String, String, String) -> Unit = { _, _, _ -> }
+    onNavigateToFilteredList: (String, String, String) -> Unit = { _, _, _ -> },
+    onOpenAmountSettings: () -> Unit = {}
 ) {
     if (uiState.isLoading) {
         val shimmer = rememberShimmer(ShimmerBounds.Window)
@@ -235,12 +237,7 @@ internal fun WishlistAnalysisBody(
                             color = budgetAccent
                         )
                     } else {
-                        Text(
-                            text = "¥***",
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = budgetAccent
-                        )
+                        HiddenAmountNotice(onOpenAmountSettings)
                     }
                 }
             }

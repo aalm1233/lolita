@@ -22,6 +22,7 @@ import com.lolita.app.ui.theme.LolitaSkin
 @Composable
 internal fun SquarePartPicker(c: SquareCatalog, e: SquareEvent, vm: SquareViewModel, selected: SquareBrowsePart) {
     val groups = remember(c, e) { SquarePresentation.groups(c, e) }
+    if (groups.size < 2) return
     val selectedIndex = groups.indexOfFirst { group -> group.members.any { it.key == selected.key } }.coerceAtLeast(0)
     val rowState = rememberLazyListState(initialFirstVisibleItemIndex = selectedIndex)
     LaunchedEffect(groups[selectedIndex].key) { rowState.animateScrollToItem(selectedIndex) }

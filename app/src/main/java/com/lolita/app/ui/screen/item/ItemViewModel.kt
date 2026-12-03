@@ -619,10 +619,13 @@ class ItemListViewModel(
         _uiState.update { it.copy(filterFamily = family, filterGroup = null, filterCategoryId = null, filterSpecification = "") }
         refreshWardrobeFilters()
     }
-    fun clearWardrobeFilters() {
-        _uiState.update { it.copy(searchQuery = "", filterGroup = null, filterFamily = null, filterCategoryId = null,
-            filterSize = "", filterLocationId = null, filterStorageNodeId = null, filterSpecification = "",
-            filterSeason = null, filterStyle = null, filterColor = null, filterBrandId = null, filterPendingPaymentOnly = false) }
+    fun clearWardrobeFilters(keepSearch: Boolean = false) {
+        _uiState.update {
+            it.copy(searchQuery = if (keepSearch) it.searchQuery else "", filterGroup = null,
+                filterFamily = null, filterCategoryId = null, filterSize = "", filterLocationId = null,
+                filterStorageNodeId = null, filterSpecification = "", filterSeason = null,
+                filterStyle = null, filterColor = null, filterBrandId = null, filterPendingPaymentOnly = false)
+        }
         refreshWardrobeFilters()
     }
     fun filterByCategory(categoryId: Long?) { _uiState.update { it.copy(filterCategoryId = categoryId) }; refreshWardrobeFilters() }

@@ -12,6 +12,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -42,7 +43,6 @@ import com.lolita.app.ui.theme.skin.animation.ObserveSkinScroll
 import com.lolita.app.ui.theme.skin.animation.rememberSkinFlingBehavior
 import com.lolita.app.ui.theme.skin.animation.SkinTabIndicator
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,7 +50,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -176,7 +175,8 @@ fun ItemListScreen(
         uiState.filterBrandId?.let { "" }, uiState.filterFamily?.let { "" }, uiState.filterCategoryId?.let { "" },
         uiState.filterLocationId?.let { "" }, uiState.filterStorageNodeId?.let { "" }, uiState.filterSize.takeIf { it.isNotBlank() }, uiState.filterSpecification.takeIf { it.isNotBlank() }
     ).size
-        var chooseImport by remember { mutableStateOf(false) }
+    val showWardrobeAdd = uiState.isLoading || uiState.filteredItems.isNotEmpty()
+    var chooseImport by remember { mutableStateOf(false) }
     if (chooseImport) AlertDialog(onDismissRequest = { chooseImport = false }, title = { Text("从淘宝导入") }, text = {
         Column {
             TextButton(onClick = { chooseImport = false; onImportProduct() }) { Text("商品链接导入（试用）") }
@@ -237,21 +237,24 @@ fun ItemListScreen(
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
-            if (pagerState.currentPage != 1) {
-            FloatingActionButton(
-                onClick = {
-                    when (pagerState.currentPage) {
-                        1 -> onAddItem(uiState.filterFamily)
-                        2 -> onNavigateToCoordinateAdd()
-                        3 -> onNavigateToEdit(null)
-                        else -> onNavigateToEdit(null)
-                    }
-                },
-                containerColor = MaterialTheme.colorScheme.primary,
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                SkinIcon(IconKey.Add, tint = Color.White)
-            }
+            val page = pagerState.currentPage
+            if (page != 1 || showWardrobeAdd) {
+                FloatingActionButton(
+                    onClick = {
+                        when (page) {
+                            1 -> onAddItem(uiState.filterFamily)
+                            2 -> onNavigateToCoordinateAdd()
+                            else -> onNavigateToEdit(null)
+                        }
+                    },
+                    modifier = Modifier.semantics {
+                        contentDescription = if (page == 2) "新建套装" else "添加物品"
+                    },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    SkinIcon(IconKey.Add, tint = Color.White)
+                }
             }
         }
     ) { padding ->
@@ -315,7 +318,7 @@ fun ItemListScreen(
                         } else {
                             // Normal mode: search icon | tabs | action icons
                             NormalModeBar(
-                                pagerState = pagerState,
+                                selectedPage = pagerState.currentPage,
                                 onSearchClick = {
                                     requestSearchFocus = true
                                     isSearchMode = true
@@ -493,6 +496,7 @@ fun ItemListScreen(
                     // Item list content
                     Column(modifier = Modifier.fillMaxSize()) {
                         Spacer(modifier = Modifier.height(8.dp))
+                        val listPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 80.dp)
 
                         if (uiState.isLoading) {
                             val shimmer = rememberShimmer(ShimmerBounds.Window)
@@ -501,7 +505,7 @@ fun ItemListScreen(
                                     columns = StaggeredGridCells.Fixed(2),
                                     verticalItemSpacing = 8.dp,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    contentPadding = PaddingValues(horizontal = 12.dp)
+                                    contentPadding = listPadding
                                 ) {
                                     items(4) {
                                         GalleryCardSkeleton(
@@ -512,7 +516,7 @@ fun ItemListScreen(
                             } else if (uiState.columnsPerRow == 1) {
                                 LazyColumn(
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
-                                    contentPadding = PaddingValues(horizontal = 12.dp)
+                                    contentPadding = listPadding
                                 ) {
                                     items(5) {
                                         ItemCardSkeleton(
@@ -525,7 +529,7 @@ fun ItemListScreen(
                                     columns = GridCells.Fixed(uiState.columnsPerRow),
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    contentPadding = PaddingValues(horizontal = 12.dp)
+                                    contentPadding = listPadding
                                 ) {
                                     items(6) {
                                         ItemGridCardSkeleton(
@@ -561,7 +565,7 @@ fun ItemListScreen(
                                 columns = StaggeredGridCells.Fixed(2),
                                 verticalItemSpacing = 8.dp,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                contentPadding = PaddingValues(horizontal = 12.dp)
+                                contentPadding = listPadding
                             ) {
                                 staggeredItemsIndexed(
                                     items = uiState.galleryCardDataList,
@@ -589,12 +593,11 @@ fun ItemListScreen(
                         } else if (uiState.columnsPerRow == 1) {
                             val flingBehavior = rememberSkinFlingBehavior()
                             val listState = rememberLazyListState()
-                            val rooms by viewModel.locations.collectAsState()
                             ObserveSkinScroll(listState)
                             LazyColumn(
                                 state = listState,
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                                contentPadding = PaddingValues(horizontal = 12.dp),
+                                contentPadding = listPadding,
                                 flingBehavior = flingBehavior
                             ) {
                                 itemsIndexed(
@@ -609,9 +612,6 @@ fun ItemListScreen(
                                             onClick = { onNavigateToDetail(data.item.id) },
                                             onEdit = { onNavigateToEdit(data.item.id) },
                                             onDelete = { itemToDelete = data.item },
-                                            storagePath = data.item.locationId?.takeIf { data.item.status.supportsStorage }?.let { room ->
-                                                StorageTree.pathFor(room, data.item.storageNodeId, rooms, uiState.storageNodes)
-                                            },
                                             modifier = Modifier
                                                 .skinItemAppear(index)
                                                 .animateItem()
@@ -628,7 +628,7 @@ fun ItemListScreen(
                                 columns = GridCells.Fixed(uiState.columnsPerRow),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                contentPadding = PaddingValues(horizontal = 12.dp)
+                                contentPadding = listPadding
                             ) {
                                 items(
                                     items = uiState.itemCardDataList,
@@ -665,15 +665,7 @@ fun ItemListScreen(
                 }
                 }
             }
-            if (pagerState.currentPage == 1 && (uiState.isLoading || uiState.filteredItems.isNotEmpty())) {
-                Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), contentAlignment = Alignment.CenterEnd) {
-                    TextButton(onClick = { onAddItem(uiState.filterFamily) }) {
-                        SkinIcon(IconKey.Add, Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("添加物品")
-                    }
-                }
-            }
+
         }
     }
 }
@@ -785,7 +777,7 @@ private fun TodayOutfitShortcut(
 
 @Composable
 internal fun NormalModeBar(
-    pagerState: PagerState,
+    selectedPage: Int,
     onSearchClick: () -> Unit,
     onTabSelected: (Int) -> Unit,
     onFilterClick: () -> Unit,
@@ -800,76 +792,43 @@ internal fun NormalModeBar(
     val pageTabs = listOf("位置", "服饰", "套装", "心愿")
     val contentColor = LocalContentColor.current
 
-    Column {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 2.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Search icon (left)
-            IconButton(
-                onClick = onSearchClick,
-                modifier = Modifier.size(48.dp).semantics { contentDescription = "搜索物品" }
-            ) {
-                SkinIcon(IconKey.Search, tint = contentColor)
-            }
-
-            // Tabs (centered)
-            TabRow(
-                selectedTabIndex = pagerState.currentPage,
-                modifier = Modifier
-                    .weight(1f),
-                containerColor = Color.Transparent,
-                contentColor = contentColor,
-                divider = {},
-                indicator = { tabPositions ->
-                    SkinTabIndicator(
-                        tabPositions = tabPositions,
-                        selectedTabIndex = pagerState.currentPage
-                    )
-                }
-            ) {
-                pageTabs.forEachIndexed { index, label ->
-                    Tab(
-                        selected = pagerState.currentPage == index,
-                        onClick = { onTabSelected(index) },
-                        modifier = Modifier.heightIn(min = 34.dp),
-                        selectedContentColor = contentColor,
-                        unselectedContentColor = contentColor.copy(alpha = 0.88f)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val compact = maxWidth >= 360.dp && LocalDensity.current.fontScale < 1.5f
+        val tools: @Composable () -> Unit = {
+            if (selectedPage == 1) {
+                if (compact) {
+                    IconButton(
+                        onClick = onFilterClick,
+                        modifier = Modifier.size(48.dp).testTag("homeFilterButton").semantics {
+                            contentDescription = "筛选"
+                        }
                     ) {
-                        Text(
-                            text = label,
-                            modifier = Modifier.padding(vertical = 8.dp),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (pagerState.currentPage == index) FontWeight.SemiBold else FontWeight.Medium,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Clip
-                        )
+                        if (activeFilterCount > 0) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                SkinIcon(IconKey.FilterList, Modifier.size(17.dp).testTag("homeFilterGlyph"), tint = contentColor)
+                                WardrobeFilterBadge(activeFilterCount, compact = true)
+                            }
+                        } else {
+                            SkinIcon(IconKey.FilterList, tint = contentColor)
+                        }
                     }
-                }
-            }
-        }
-        if (showViewControls) Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.End,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (pagerState.currentPage == 1) {
-                TextButton(onClick = onFilterClick, modifier = Modifier.heightIn(min = 48.dp).testTag("homeFilterButton")) {
-                    SkinIcon(IconKey.FilterList, Modifier.size(18.dp), tint = contentColor)
-                    Spacer(Modifier.width(6.dp))
-                    Text("筛选", color = contentColor)
-                    if (activeFilterCount > 0) {
-                        Spacer(Modifier.width(4.dp))
-                        Surface(Modifier.testTag("homeFilterBadge"), shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surface) {
-                            Text(activeFilterCount.toString(), modifier = Modifier.padding(horizontal = 5.dp),
-                                color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelMedium)
+                } else {
+                    TextButton(onClick = onFilterClick, modifier = Modifier.heightIn(min = 48.dp).testTag("homeFilterButton")) {
+                        SkinIcon(IconKey.FilterList, Modifier.size(18.dp), tint = contentColor)
+                        Spacer(Modifier.width(6.dp))
+                        Text("筛选", color = contentColor)
+                        if (activeFilterCount > 0) {
+                            Spacer(Modifier.width(4.dp))
+                            WardrobeFilterBadge(activeFilterCount)
                         }
                     }
                 }
+            } else if (compact) {
+                Spacer(Modifier.width(48.dp))
             }
             SortMenuButton(
                 currentSort = currentSort,
@@ -878,8 +837,6 @@ internal fun NormalModeBar(
                 modifier = Modifier.size(48.dp),
                 iconTint = contentColor.copy(alpha = 0.8f)
             )
-
-            // View mode toggle
             IconButton(
                 onClick = onViewModeToggle,
                 modifier = Modifier.size(48.dp).semantics { contentDescription = "切换展示方式" }
@@ -887,6 +844,81 @@ internal fun NormalModeBar(
                 SkinIcon(viewModeIcon, tint = contentColor.copy(alpha = 0.8f))
             }
         }
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Search icon (left)
+                IconButton(
+                    onClick = onSearchClick,
+                    modifier = Modifier.size(48.dp).semantics { contentDescription = "搜索物品" }
+                ) {
+                    SkinIcon(IconKey.Search, tint = contentColor)
+                }
+
+                // Tabs (centered)
+                TabRow(
+                    selectedTabIndex = selectedPage,
+                    modifier = Modifier
+                        .weight(1f),
+                    containerColor = Color.Transparent,
+                    contentColor = contentColor,
+                    divider = {},
+                    indicator = { tabPositions ->
+                        SkinTabIndicator(
+                            tabPositions = tabPositions,
+                            selectedTabIndex = selectedPage
+                        )
+                    }
+                ) {
+                    pageTabs.forEachIndexed { index, label ->
+                        Tab(
+                            selected = selectedPage == index,
+                            onClick = { onTabSelected(index) },
+                            modifier = Modifier.heightIn(min = 34.dp),
+                            selectedContentColor = contentColor,
+                            unselectedContentColor = contentColor.copy(alpha = 0.88f)
+                        ) {
+                            Text(
+                                text = label,
+                                modifier = Modifier.padding(vertical = 8.dp),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (selectedPage == index) FontWeight.SemiBold else FontWeight.Medium,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Clip
+                            )
+                        }
+                    }
+                }
+                if (compact) {
+                    if (showViewControls) tools() else Spacer(Modifier.width(144.dp))
+                }
+            }
+            if (!compact && showViewControls) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) { tools() }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WardrobeFilterBadge(count: Int, compact: Boolean = false) {
+    Surface(Modifier.testTag("homeFilterBadge"), shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
+        Text(
+            count.toString(),
+            modifier = Modifier.padding(horizontal = if (compact) 2.dp else 4.dp),
+            color = MaterialTheme.colorScheme.onSurface,
+            style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
+            maxLines = 1
+        )
     }
 }
 
@@ -963,8 +995,7 @@ internal fun ItemCard(
     onClick: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
-    modifier: Modifier = Modifier,
-    storagePath: String? = null
+    modifier: Modifier = Modifier
 ) {
     val item = data.item
     val skin = LolitaSkin.current
@@ -1032,8 +1063,8 @@ internal fun ItemCard(
                         )
                     }
                     Box {
-                        IconButton(onClick = { showMenu = true }, modifier = Modifier.semantics { contentDescription = "物品操作" }) {
-                            SkinIcon(IconKey.MoreVert, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        IconButton(onClick = { showMenu = true }, modifier = Modifier.semantics { contentDescription = "编辑或删除物品" }) {
+                            SkinIcon(IconKey.Edit, tint = MaterialTheme.colorScheme.primary)
                         }
                         DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
                             DropdownMenuItem(
@@ -1082,15 +1113,6 @@ internal fun ItemCard(
                     Text(
                         text = if (item.includedInParentPrice) "小物 · 随主件计价" else "小物 · 独立计价",
                         style = MaterialTheme.typography.metadata,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                if (storagePath != null) {
-                    Text(
-                        text = storagePath,
-                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1417,7 +1439,7 @@ private fun FilterPanel(
             var chooseLocation by remember { mutableStateOf(false) }
             OutlinedButton(onClick = { chooseLocation = true }, modifier = Modifier.fillMaxWidth()) {
                 Text(uiState.filterLocationId?.let { room ->
-                    com.lolita.app.domain.model.StorageTree.pathFor(room, uiState.filterStorageNodeId, locations, uiState.storageNodes)
+                    StorageTree.pathFor(room, uiState.filterStorageNodeId, locations, uiState.storageNodes)
                 } ?: "全部位置")
             }
             if (chooseLocation) com.lolita.app.ui.screen.common.StorageDestinationDialog(

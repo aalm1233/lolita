@@ -22,6 +22,8 @@
 
 ## 项目事实
 
+- 2.79.3／174按用户确认恢复首页紧凑布局：常规宽度搜索、四页签及工具同排，窄屏或大字工具另排，四页签横向锚定。服饰悬浮新增与末项安全留白，单列卡片收纳信息走详情，底部筛选与排序定位保留。仅首页布局，Room34／备份16不动。前置图稿与验收见 `docs/plans/2026-12-03-home-compact.md`。
+
 - 2.79.2／173 采纳 agy 实际体验建议：衣橱固定一级页签，独立服饰筛选和排序，心愿保持完整备注并展示已有参考价；物品详情前置收纳及套装入口，金额隐藏仍显示付款状态。年历、预算及心愿统计可进入显示设置；广场两种模式直切，色系和可信风格分组，商品详情收敛底部导航。Room34/备份16、付款口径、图片与广场协议不变。范围、前置七皮肤稿与验收见 `docs/plans/2026-12-03-agy-review.md`。
 
 - 2.79.1／172 广场瀑布流复用首页服装画廊的图片内渐层标题和店铺，去掉图下说明，点图打开商品详情。源码和标签 `fa9f4e17` 已推至 master。两个去重设备方法、七皮肤浅暗、320dp 两倍字、真实 IME、原签名覆盖及原设置摘要核验通过。GitHub 和 Gitee 同 APK 匿名完整下载与 HEAD 通过，Gitee 公开更新接口两次 403 和 App 检查失败分别记录。设计见 `docs/plans/2026-11-30-square-gallery-cards.md`，发布见 `docs/square-gallery-cards-release-2.79.1-verification.json`。
@@ -428,7 +430,7 @@ bash run_device_test.sh            # 运行 UI 自动化测试套件
 
 ## 版本号
 
-- 刷新版本号：`versionCode + 1`，`versionName` 顺延（当前 versionCode=173, versionName="2.79.2"）。
+- 刷新版本号：`versionCode + 1`，`versionName` 顺延（当前 versionCode=174, versionName="2.79.3"）。
 - 新功能升 minor，常规修复升 patch，大改/不兼容升 major。
 
 ## 提交、推送与发布

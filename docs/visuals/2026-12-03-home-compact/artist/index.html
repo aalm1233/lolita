@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lolita · 紧凑首页</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:20px;background:#252029;color:white;font:15px/1.4 system-ui,sans-serif}header,main{max-width:1150px;margin:auto}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}h1{font-size:23px;margin:0 auto 0 0}select,input{font:inherit}
+main{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}.panel h2{font-size:16px;margin:0 0 5px}
+.phone{width:374px;max-width:calc(100vw - 40px);height:670px;border:2px solid var(--edge);border-radius:var(--frame);background:var(--bg);color:var(--ink);position:relative;overflow:hidden;display:flex;flex-direction:column;padding-top:12px}
+.phone:before{content:"";position:absolute;inset:0;background:var(--art) center top/cover;opacity:.14;pointer-events:none}.phone>*{position:relative}
+.phone.narrow{width:320px;font-size:19px}
+nav{display:flex;align-items:center;justify-content:space-between;gap:3px;padding:6px 8px;border-bottom:1px solid var(--edge);background:var(--bar);white-space:nowrap;min-height:48px}
+.narrow nav{gap:7px;padding-inline:9px}.active{color:var(--accent);font-weight:650;border-bottom:2px solid var(--accent)}
+.tools,.chips{display:flex;align-items:center;gap:7px;padding:5px 10px;min-height:38px;white-space:nowrap;overflow:hidden}.tools{justify-content:flex-end;background:var(--card)}
+.chips span{padding:3px 8px;border:1px solid var(--edge);border-radius:calc(var(--radius) / 2)}
+.card{min-height:100px;background:var(--card);border:1px solid var(--edge);border-radius:var(--radius);display:flex;gap:9px;align-items:center;padding:8px;margin:4px 10px}.narrow .card{min-height:125px}
+.pic{width:75px;height:78px;flex:none;border-radius:var(--radius);background:var(--photo) center/contain no-repeat,var(--bg)}
+.copy{flex:1;min-width:0}.copy small{display:block;font-size:.86em}.card strong{font-size:1em;font-weight:650}.edit{color:var(--accent);padding:3px 7px}
+.fab{position:absolute;bottom:63px;right:12px;background:var(--accent);color:var(--on);width:50px;height:50px;border-radius:var(--radius);display:grid;place-items:center;font-size:25px;box-shadow:0 4px 9px #0004}
+.bottom{margin-top:auto;min-height:52px}.sheet{margin-top:auto;padding:15px 13px 18px;background:var(--card);box-shadow:0 -7px 15px #0003;border:1px solid var(--edge);border-radius:var(--frame) var(--frame) 0 0}.sheet h3{margin:0 0 10px}
+.row{border-bottom:1px solid var(--edge);padding:10px 0}.actions{display:flex;justify-content:space-between;align-items:center;margin-top:16px;color:var(--accent)}.action{background:var(--accent);color:var(--on);padding:8px 15px;border-radius:var(--radius)}
+.mask{position:absolute;inset:0;background:#18132439}
+</style>
+<header><h1>Lolita · 紧凑首页</h1><label>皮肤 <select id="skin"></select></label><label><input type="checkbox" id="dark">暗色</label></header>
+<main></main>
+<script>
+const themes=[
+['甜美','sweet','fff1f7','fffafe','713c58','a83167','f4c0d5','311b2b','493145','ffe1ef','f6a6ca',26,16],
+['哥特','gothic','f0ebf3','fcf7fc','44344e','6f367e','bea6ca','231e2b','332539','f1e7fa','dfa8eb',12,7],
+['中华','chinese','fff0dc','fffaef','613c30','a33938','e4bea0','342222','4b302b','ffe9d5','fab99e',12,6],
+['古典','classic','faf0e4','fffaf3','554236','83583d','dac0a5','2c2623','3d312a','f8ebde','e0bc92',15,8],
+['海军','navy','ebf5fa','f7fbff','294154','2f6185','a9c3d6','182636','283b4f','e2effb','a0cae8',21,9],
+['田园','country','f4f3df','fcf9e9','475437','5b713f','c1c69b','252d21','343e2c','ecf3d9','bbd288',29,17],
+['维多利亚','victorian','f7ecf7','fff9fe','594059','8c4b80','d7bad4','2e2331','453347','fce8fa','e5b2dc',22,11]];
+const root=document.documentElement, skin=document.querySelector('#skin'), dark=document.querySelector('#dark');
+const nav='<span aria-label="搜索">⌕</span><span>位置</span><span class="active">服饰</span><span>套装</span><span>心愿</span>';
+const chips='<div class="chips"><span>全部</span><span>待确认</span><span>服装</span><span>假发</span><span>袜装</span><span>待付款</span></div>';
+const tools='<span aria-label="筛选">▽</span><span aria-label="排序">↕</span><span aria-label="展示">▦</span>';
+const names=['月见草 OP','晚星 JSK','蕾丝立领衬衫','雾蓝旅人 SK'];
+const cards=names.map(name=>`<article class="card"><div class="pic"></div><div class="copy"><strong>${name}</strong><small>示例店铺</small><small>藏蓝 · 已拥有</small></div><span class="edit">✎</span></article>`).join('');
+const bottom='<div class="fab">＋</div><nav class="bottom"><b>首页</b><span>广场</span><span>穿搭</span><span>统计</span><span>个人</span></nav>';
+const sheet='<div class="sheet"><h3>筛选服饰</h3><div class="row">全部类型</div><div class="row">尺码</div><div class="row">全部位置</div><div class="row">颜色　全部</div><div class="actions"><span>重置</span><span class="action">查看 12 件</span></div></div>';
+document.querySelector('main').innerHTML=`<section class="panel"><h2>正常宽度</h2><div class="phone"><nav>${nav}${tools}</nav>${chips}${cards}${bottom}</div></section><section class="panel"><h2>320dp · 大字</h2><div class="phone narrow"><nav>${nav}</nav><div class="tools">筛选　↕　▦</div>${chips}${cards}${bottom}</div></section><section class="panel"><h2>筛选展开</h2><div class="phone"><nav>${nav}${tools}</nav>${chips}${cards.slice(0,cards.indexOf('</article>')+10)}<div class="mask"></div>${sheet}</div></section>`;
+for(const [i,t] of themes.entries())skin.add(new Option(t[0],i));
+skin.value='3';
+function apply(){
+ const [,art,bg,card,ink,accent,edge,dbg,dcard,dink,daccent,frame,radius]=themes[skin.value];
+ const palette=dark.checked?[dbg,dcard,dink,daccent,accent,dbg,dcard]:[bg,card,ink,accent,edge,'ffffff',card];
+ ['bg','card','ink','accent','edge','on','bar'].forEach((name,i)=>root.style.setProperty('--'+name,'#'+palette[i]));
+ root.style.setProperty('--art','url(../../../../app/src/main/res/drawable-nodpi/bg_art_'+art+'.png)');
+ root.style.setProperty('--photo','url(../../../../app/src/main/assets/illustrations/empty-wardrobe.png)');
+ root.style.setProperty('--frame',frame+'px');root.style.setProperty('--radius',radius+'px');
+}
+skin.onchange=dark.onchange=apply;apply();
+</script></html>

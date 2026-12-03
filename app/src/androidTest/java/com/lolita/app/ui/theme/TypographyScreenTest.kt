@@ -4,7 +4,6 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -58,11 +57,12 @@ class TypographyScreenTest {
             CompositionLocalProvider(LocalConfiguration provides configuration){LolitaTheme(skin.value,dark.value){key(skin.value,dark.value,page.value){
                 var input by remember{mutableStateOf("")}
                 val scroll=rememberLazyListState();ObserveSkinScroll(scroll)
-                val pager=rememberPagerState(initialPage=1,pageCount={4})
+                var selectedHomePage by remember { mutableIntStateOf(1) }
                 val focus=remember{FocusRequester()}
                 Scaffold(containerColor=MaterialTheme.colorScheme.background,contentWindowInsets=WindowInsets(0,0,0,0),topBar={
                     if(page.value in listOf("home","search")) Surface(color=MaterialTheme.colorScheme.primaryContainer){Column(Modifier.statusBarsPadding()){
-                        if(page.value=="home")NormalModeBar(pager,{}, {},{},filterCount.value,SortOption.entries.first(),true,true,{},{},IconKey.GridView)
+                        if(page.value=="home") NormalModeBar(selectedHomePage, {}, { selectedHomePage = it },
+                            {}, filterCount.value, SortOption.DEFAULT, true, selectedHomePage in 1..2, {}, {}, IconKey.GridView)
                         else SearchModeBar(input,{input=it},{page.value="home"},focus,"搜索物品")
                     }} else GradientTopAppBar(title={Text("衣橱与试衣",Modifier.testTag("typeAppBar"))},navigationIcon={IconButton(onClick={}){SkinIcon(IconKey.ArrowBack)}})
                 },bottomBar={Surface{Column(Modifier.fillMaxWidth().imePadding().padding(16.dp)){
@@ -127,11 +127,35 @@ class TypographyScreenTest {
                 assertTrue("Count stays inside the filter action", badgeBounds.left >= buttonBounds.left &&
                     badgeBounds.right <= buttonBounds.right && badgeBounds.top >= buttonBounds.top &&
                     badgeBounds.bottom <= buttonBounds.bottom)
+                if (prefix == "normal") {
+                    val glyph = compose.onNodeWithTag("homeFilterGlyph", useUnmergedTree = true).getUnclippedBoundsInRoot()
+                    assertTrue("Count overlaps the filter glyph", glyph.right <= badgeBounds.left)
+                }
             }
             capture("$prefix-filter-$count")
         }
         compose.runOnIdle{filterCount.value=3}
     }
+    private fun checkHomeTabAnchors(compact: Boolean) {
+        val role = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
+        val labels = listOf("位置", "服饰", "套装", "心愿")
+        fun tab(label: String) = compose.onNode(role and hasAnyDescendant(hasText(label)), useUnmergedTree = true)
+        val original = labels.map { tab(it).getUnclippedBoundsInRoot() }
+        val search = compose.onNodeWithContentDescription("搜索物品").getUnclippedBoundsInRoot()
+        val filter = compose.onNodeWithTag("homeFilterButton").getUnclippedBoundsInRoot()
+        if (compact) {
+            assertEquals("Filter must share the search row", search.top, filter.top)
+        } else {
+            assertTrue("Filter needs a separate row", filter.top >= search.bottom)
+        }
+        for (label in listOf("位置", "套装", "心愿", "服饰")) {
+            tab(label).performClick()
+            tab(label).assertIsSelected()
+            assertEquals("Primary tabs moved on $label", original, labels.map { tab(it).getUnclippedBoundsInRoot() })
+            if (label != "服饰") compose.onNodeWithTag("homeFilterButton").assertDoesNotExist()
+        }
+    }
+
     private fun capture(name:String){
         compose.waitForIdle();val dir=File(context.filesDir,"typography-native").apply{mkdirs()}
         compose.onRoot().captureToImage().asAndroidBitmap().let{im->File(dir,"$name.png").outputStream().use{im.compress(Bitmap.CompressFormat.PNG,100,it)};im.recycle()}
@@ -165,7 +189,10 @@ class TypographyScreenTest {
             for(label in listOf("位置","服饰","套装","心愿"))complete(compose.onNode(hasText(label) and hasAnyAncestor(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)), useUnmergedTree = true))
             compose.onNodeWithTag("typeList").performScrollToNode(hasTestTag("typeGrid"))
             capture("home-${type.name.lowercase()}-${if(night)"dark" else "light"}")
-            if(type==SkinType.DEFAULT && !night)checkFilterCounts("normal")
+            if (type == SkinType.DEFAULT && !night) {
+                checkFilterCounts("normal")
+                checkHomeTabAnchors(compact = true)
+            }
         }
         File(context.filesDir,"typography-native/measurements.json").writeText(JSONObject().put("width_px",1440).put("density_dpi",600).put("width_dp",context.resources.configuration.screenWidthDp).put("font_scale",context.resources.configuration.fontScale.toDouble()).put("actual_styles",records).toString(2))
     }
@@ -183,6 +210,7 @@ class TypographyScreenTest {
         compose.runOnIdle{page.value="home"}
         for(label in listOf("位置","服饰","套装","心愿"))complete(compose.onNode(hasText(label) and hasAnyAncestor(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)), useUnmergedTree = true))
         checkFilterCounts("small")
+        checkHomeTabAnchors(compact = false)
         capture("small-home")
         compose.runOnIdle{page.value="search"}
         compose.onNode(hasSetTextAction()).performClick().performTextInput("蕾丝")

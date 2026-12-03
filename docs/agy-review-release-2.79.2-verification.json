@@ -1,0 +1,124 @@
+{
+  "version": "2.79.2",
+  "sourceCommit": "4941c1f8e981b40d6d282a8e1703f18b5efa21e0",
+  "gitTag": "v2.79.2",
+  "sourcePushedTo": "origin/master",
+  "checkedAtUtc": "2026-12-03T06:57:32.824786+00:00",
+  "apk": {
+    "package": "com.lolita.app",
+    "version": "2.79.2",
+    "version_code": 173,
+    "min_sdk": 26,
+    "target_sdk": 35,
+    "debuggable": false,
+    "certificate_sha256": "d26185c57f5d2eee158127ebd2eab921bfb8457d9f2cced94ec3f6e40937530c",
+    "source_commit": "4941c1f8e981b40d6d282a8e1703f18b5efa21e0",
+    "apk_sha256": "e410a827a930b058710959917184081bbcd959b2efd82bf45189182fedccb9ad",
+    "bytes": 84087189
+  },
+  "build": {
+    "debugPassed": true,
+    "committedArchiveCleanSignedReleasePassed": true,
+    "lintVitalPassed": true,
+    "materials": {
+      "projectAssets": 37,
+      "byteIdentical": true,
+      "allPreviousImageResourcesUnchanged": 24,
+      "additionalAssets": [
+        {
+          "path": "assets/dexopt/baseline.prof",
+          "bytes": 10208,
+          "sha256": "18a779bbb01226d8c669d6c24da1609631fd133e052228ad61d6493dd10c5c6c",
+          "exactGeneratedBuildOutput": true
+        },
+        {
+          "path": "assets/dexopt/baseline.profm",
+          "bytes": 534,
+          "sha256": "ec7551a38939fb6fadb66ea2d52be274624f6fd1f858b0d695bff26a1a9c5a62",
+          "exactGeneratedBuildOutput": true
+        },
+        {
+          "path": "assets/org/apache/commons/math3/exception/util/LocalizedFormats_fr.properties",
+          "bytes": 30461,
+          "sha256": "c6e18381293bb50bef5914b7925b6160aea82494d80af25bde3f691f40baecb8",
+          "unchangedFromPreviousFormal": true
+        },
+        {
+          "path": "assets/org/apache/commons/math3/random/new-joe-kuo-6.1000",
+          "bytes": 61866,
+          "sha256": "fb4e84a77d09427d1d469f854db6832b5341b3da6df0926f44242af89b777657",
+          "unchangedFromPreviousFormal": true
+        }
+      ]
+    }
+  },
+  "tests": {
+    "jvmPassed": 17,
+    "deviceMethodsPassed": [
+      "com.lolita.app.ui.screen.item.OwnedStorageScreenTest#unpaidDetailAndEditorHidePathsAcrossSkinsWhileOwnedDetailsKeepNavigation",
+      "com.lolita.app.ui.screen.price.PricingExperienceTest#affectedScreensSevenSkinsLightDarkAndSmallLargeText",
+      "com.lolita.app.ui.screen.price.PricingExperienceTest#directPaymentCalendarAndBudgetNavigateWithoutWritingMoney",
+      "com.lolita.app.ui.screen.price.PricingExperienceTest#privacyRemovesAmountsAndSemanticsAcrossOverviewLedgerAndCalendarLive",
+      "com.lolita.app.ui.screen.square.SquarePolishTest#compactHierarchyShowsOwnTitleAndSwitchesRealOzzColour",
+      "com.lolita.app.ui.screen.square.SquarePolishTest#inlineFilterSheetAcrossSevenSkinsAndModes",
+      "com.lolita.app.ui.screen.square.SquarePolishTest#waterfallFitsCoverRatiosAndKeepsBrowsingContextAcrossSevenSkins",
+      "com.lolita.app.ui.theme.TypographyScreenTest#native2kHasRealHierarchyAndStableReadingAcrossSevenSkins",
+      "com.lolita.app.ui.theme.TypographyScreenTest#realLargeFontKeepsCompleteControlsAndKeyboardActions"
+    ],
+    "normalFinalMethods": 4,
+    "smallFinalMethods": 3,
+    "checkedSkinModes": 14,
+    "largeTextWidthDp": 320,
+    "largeTextScale": 2,
+    "realIme": true
+  },
+  "upgrade": {
+    "passed": true,
+    "fromVersion": "2.79.1",
+    "toVersion": "2.79.2",
+    "schema": 34,
+    "items": 160,
+    "orders": 155,
+    "imagesPreservedBySHA256": 629,
+    "settingFilesPreservedBySHA256": 3,
+    "nativeChecks": {
+      "startup": [
+        "Starting: Intent { cmp=com.lolita.app/.ui.MainActivity }\nStatus: ok\nLaunchState: COLD\nActivity: com.lolita.app/.ui.MainActivity\nTotalTime: 555\nWaitTime: 560\nComplete\n",
+        "Starting: Intent { cmp=com.lolita.app/.ui.MainActivity }\nStatus: ok\nLaunchState: COLD\nActivity: com.lolita.app/.ui.MainActivity\nTotalTime: 265\nWaitTime: 278\nComplete\n"
+      ],
+      "wardrobeFilterSheet": true,
+      "realOwnedDetail": true,
+      "nestedStorageReturn": true,
+      "amountSettingsShortcut": true,
+      "squareControls": true,
+      "squareSingleTap": true,
+      "statePreserved": true
+    }
+  },
+  "distribution": {
+    "github": {
+      "formalApkHeadVerified": 200,
+      "anonymousCompleteApkAndChecksumVerified": true,
+      "sourceTagVerified": true
+    },
+    "gitee": {
+      "formalApkHeadVerified": 200,
+      "anonymousCompleteApkAndChecksumVerified": true,
+      "anonymousLatestVersion": "2.79.2"
+    },
+    "actualAppUpdate": {
+      "current": "2.79.2",
+      "latest": "2.79.2",
+      "passed": true
+    },
+    "giteeQuotaCleanup": {
+      "removedApkTag": "v2.78.4",
+      "oldPageAndChecksumRetained": true,
+      "githubAndThreeLocalCopiesVerified": true
+    }
+  },
+  "verificationNotes": [
+    "The first square device attempts used the smaller archived catalog. The repeat used the original waterfall fixture from the earlier AVD.",
+    "The signed AVD exited with a host status of 134 during the first native walkthrough. Same-APK cold restart and all scoped native checks passed."
+  ]
+}

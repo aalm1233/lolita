@@ -16,7 +16,7 @@ nav{display:flex;align-items:center;justify-content:space-between;gap:3px;paddin
 .pic{width:75px;height:78px;flex:none;border-radius:var(--radius);background:var(--photo) center/contain no-repeat,var(--bg)}
 .copy{flex:1;min-width:0}.copy small{display:block;font-size:.86em}.card strong{font-size:1em;font-weight:650}.edit{color:var(--accent);padding:3px 7px}
 .fab{position:absolute;bottom:63px;right:12px;background:var(--accent);color:var(--on);width:50px;height:50px;border-radius:var(--radius);display:grid;place-items:center;font-size:25px;box-shadow:0 4px 9px #0004}
-.bottom{margin-top:auto;min-height:52px}.sheet{margin-top:auto;padding:15px 13px 18px;background:var(--card);box-shadow:0 -7px 15px #0003;border:1px solid var(--edge);border-radius:var(--frame) var(--frame) 0 0}.sheet h3{margin:0 0 10px}
+.list{min-height:0;flex:1;overflow:hidden;padding-bottom:80px}.bottom{margin-top:auto;min-height:52px;flex-shrink:0}.sheet{margin-top:auto;padding:15px 13px 18px;background:var(--card);box-shadow:0 -7px 15px #0003;border:1px solid var(--edge);border-radius:var(--frame) var(--frame) 0 0}.sheet h3{margin:0 0 10px}
 .row{border-bottom:1px solid var(--edge);padding:10px 0}.actions{display:flex;justify-content:space-between;align-items:center;margin-top:16px;color:var(--accent)}.action{background:var(--accent);color:var(--on);padding:8px 15px;border-radius:var(--radius)}
 .mask{position:absolute;inset:0;background:#18132439}
 </style>
@@ -39,7 +39,7 @@ const names=['月见草 OP','晚星 JSK','蕾丝立领衬衫','雾蓝旅人 SK']
 const cards=names.map(name=>`<article class="card"><div class="pic"></div><div class="copy"><strong>${name}</strong><small>示例店铺</small><small>藏蓝 · 已拥有</small></div><span class="edit">✎</span></article>`).join('');
 const bottom='<div class="fab">＋</div><nav class="bottom"><b>首页</b><span>广场</span><span>穿搭</span><span>统计</span><span>个人</span></nav>';
 const sheet='<div class="sheet"><h3>筛选服饰</h3><div class="row">全部类型</div><div class="row">尺码</div><div class="row">全部位置</div><div class="row">颜色　全部</div><div class="actions"><span>重置</span><span class="action">查看 12 件</span></div></div>';
-document.querySelector('main').innerHTML=`<section class="panel"><h2>正常宽度</h2><div class="phone"><nav>${nav}${tools}</nav>${chips}${cards}${bottom}</div></section><section class="panel"><h2>320dp · 大字</h2><div class="phone narrow"><nav>${nav}</nav><div class="tools">筛选　↕　▦</div>${chips}${cards}${bottom}</div></section><section class="panel"><h2>筛选展开</h2><div class="phone"><nav>${nav}${tools}</nav>${chips}${cards.slice(0,cards.indexOf('</article>')+10)}<div class="mask"></div>${sheet}</div></section>`;
+document.querySelector('main').innerHTML=`<section class="panel"><h2>正常宽度</h2><div class="phone"><nav>${nav}${tools}</nav>${chips}<div class="list">${cards}</div>${bottom}</div></section><section class="panel"><h2>320dp · 大字</h2><div class="phone narrow"><nav>${nav}</nav><div class="tools">筛选　↕　▦</div>${chips}<div class="list">${cards}</div>${bottom}</div></section><section class="panel"><h2>筛选展开</h2><div class="phone"><nav>${nav}${tools}</nav>${chips}${cards.slice(0,cards.indexOf('</article>')+10)}<div class="mask"></div>${sheet}</div></section>`;
 for(const [i,t] of themes.entries())skin.add(new Option(t[0],i));
 skin.value='3';
 function apply(){

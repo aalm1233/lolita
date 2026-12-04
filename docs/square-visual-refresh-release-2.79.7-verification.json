@@ -1,0 +1,283 @@
+{
+  "version": "2.79.7",
+  "versionCode": 178,
+  "sourceCommit": "a2c449236ac1c247cd9b3bac380c571c7b001334",
+  "gitTag": "v2.79.7",
+  "checkedAtUtc": "2026-12-04T07:08:04.261313+00:00",
+  "build": {
+    "debugPassed": true,
+    "committedArchiveCleanSignedReleasePassed": true,
+    "lintVitalPassed": true,
+    "apk": {
+      "package": "com.lolita.app",
+      "version": "2.79.7",
+      "version_code": 178,
+      "min_sdk": 26,
+      "target_sdk": 35,
+      "debuggable": false,
+      "certificate_sha256": "d26185c57f5d2eee158127ebd2eab921bfb8457d9f2cced94ec3f6e40937530c",
+      "source_commit": "a2c449236ac1c247cd9b3bac380c571c7b001334",
+      "apk_sha256": "d33e6f392ee71294a2500c4b07209d2899468282ffca632428876ac29ab84737",
+      "bytes": 84103573
+    },
+    "materials": {
+      "projectAssets": 37,
+      "byteIdentical": true,
+      "allPreviousImageResourcesUnchanged": 24,
+      "additionalAssets": [
+        {
+          "path": "assets/dexopt/baseline.prof",
+          "bytes": 10204,
+          "sha256": "72d4a4ce22343ff2c7dfca58f814bbe509fed592ce2c659003fe7e215baa9eac",
+          "exactGeneratedBuildOutput": true
+        },
+        {
+          "path": "assets/dexopt/baseline.profm",
+          "bytes": 534,
+          "sha256": "ea02d0ee2c8bfa0c711971444bc7e4376f025a6ba61f6155453255c3073475ab",
+          "exactGeneratedBuildOutput": true
+        },
+        {
+          "path": "assets/org/apache/commons/math3/exception/util/LocalizedFormats_fr.properties",
+          "bytes": 30461,
+          "sha256": "c6e18381293bb50bef5914b7925b6160aea82494d80af25bde3f691f40baecb8",
+          "unchangedFromPreviousFormal": true
+        },
+        {
+          "path": "assets/org/apache/commons/math3/random/new-joe-kuo-6.1000",
+          "bytes": 61866,
+          "sha256": "fb4e84a77d09427d1d469f854db6832b5341b3da6df0926f44242af89b777657",
+          "unchangedFromPreviousFormal": true
+        }
+      ]
+    }
+  },
+  "device": {
+    "verifiedMethods": [
+      "auditedGarmentsKeepDifferentCutsAndShowOnlyAvailableSizes",
+      "lanternSelectsExactBatchAndSizeAcrossDetailAndMultiWish",
+      "merchantColourSuffixesKeepOneItemAndSelectTheActualWishVariant",
+      "nativeDirectWishAndPartColourParametersKeepBrowsing",
+      "optionalInfoOpensOnTapAndBackReturnsToProduct",
+      "productPhotoAndIdentityAlignAbovePartChoicesAcrossSevenSkins",
+      "wardrobeGalleryRetainsNameBrandSpecsAndClick",
+      "waterfallCaptionFadesFromThePhotoAndKeepsWhiteLabelsReadable",
+      "waterfallFitsCoverRatiosAndKeepsBrowsingContextAcrossSevenSkins"
+    ],
+    "fontScale": 1.0,
+    "viewportDp": 411,
+    "nativeSkinStatesPerScreen": 14,
+    "lightAndDarkPhotoCaptionContrastAtLeast": 4.5,
+    "fullGalleryAndDetailScreenshots": "visuals/2026-12-04-square-visual-refresh/native/",
+    "publicFixtureSha256": "f5337d221789b7db6f87153097faf711bf8a3ca3e34fbb594b4e6265e6fd64ec",
+    "kcMaterialFixtureUsesPreviouslyVerifiedPublicSizeTable": true,
+    "isolatedAvds": [
+      "emulator-5578 Lolita_Square_Visuals_Formal closed",
+      "emulator-5576 Lolita_Square_Visuals_Debug closed"
+    ]
+  },
+  "upgrade": {
+    "passed": true,
+    "oldVersion": "2.79.6",
+    "installedVersion": "2.79.7",
+    "coldStarts": [
+      "Starting: Intent { cmp=com.lolita.app/.ui.MainActivity }\nStatus: ok\nLaunchState: COLD\nActivity: com.lolita.app/.ui.MainActivity\nTotalTime: 351\nWaitTime: 354\nComplete",
+      "Starting: Intent { cmp=com.lolita.app/.ui.MainActivity }\nStatus: ok\nLaunchState: COLD\nActivity: com.lolita.app/.ui.MainActivity\nTotalTime: 216\nWaitTime: 219\nComplete"
+    ],
+    "actualMainActivity": true,
+    "originalViewer": true,
+    "savedSizeAndWish": true,
+    "preservesFilterOnBack": true,
+    "stateByteIdentical": true,
+    "state": {
+      "schema": 34,
+      "counts": {
+        "items": 1,
+        "item_source_records": 1,
+        "payments": 0,
+        "payment_stages": 0,
+        "order_bindings": 0,
+        "item_drafts": 0
+      },
+      "files": {
+        "files/datastore/app_settings.preferences_pb": "f3e031be9e1fed597f5fca5c48d6f0a0b4e646b9b14a064323364cd3538c3372",
+        "no_backup/square-service.json": null,
+        "files/square_catalog/catalog.json": "dfb03936762aa846c28e4a77389ca5a79be46f5c94605eaa3f363f3a116935e1"
+      },
+      "wishRowsSha256": "021558e85871cd61208161fe11df7dc6bbfc1501d4c58bc93283134c915fb0ef",
+      "noReferenceImageCopiedToWish": true
+    }
+  },
+  "distribution": {
+    "github": {
+      "tag": "v2.79.7",
+      "source_commit": "a2c449236ac1c247cd9b3bac380c571c7b001334",
+      "release_id": 468794583,
+      "prerelease": false,
+      "files": {
+        "lolita-2.79.7.apk": {
+          "stable_url": "https://github.com/aalm1233/lolita/releases/download/v2.79.7/lolita-2.79.7.apk",
+          "anonymous_full_download": true,
+          "bytes": 84103573,
+          "sha256": "d33e6f392ee71294a2500c4b07209d2899468282ffca632428876ac29ab84737",
+          "redirect_chain": [
+            {
+              "host": "github.com",
+              "status": 302
+            },
+            {
+              "host": "release-assets.githubusercontent.com",
+              "status": 200
+            }
+          ]
+        },
+        "SHA256SUMS": {
+          "stable_url": "https://github.com/aalm1233/lolita/releases/download/v2.79.7/SHA256SUMS",
+          "anonymous_full_download": true,
+          "bytes": 84,
+          "sha256": "1add3f3ae071807047005bc970b9c7f237099b667ebff67b7e9b0e87edd518ab",
+          "redirect_chain": [
+            {
+              "host": "github.com",
+              "status": 302
+            },
+            {
+              "host": "release-assets.githubusercontent.com",
+              "status": 200
+            }
+          ]
+        }
+      },
+      "apk_head": {
+        "http_status": 200,
+        "content_type": "application/vnd.android.package-archive",
+        "bytes": 84103573,
+        "redirect_chain": [
+          {
+            "host": "github.com",
+            "status": 302
+          },
+          {
+            "host": "release-assets.githubusercontent.com",
+            "status": 200
+          }
+        ]
+      },
+      "source_tag_commit": "a2c449236ac1c247cd9b3bac380c571c7b001334",
+      "metadata_source": "gh authenticated read-only API; assets downloaded anonymously"
+    },
+    "gitee": {
+      "tag": "v2.79.7",
+      "source_commit": "a2c449236ac1c247cd9b3bac380c571c7b001334",
+      "release_id": 1405986,
+      "prerelease": false,
+      "files": {
+        "lolita-2.79.7.apk": {
+          "stable_url": "https://gitee.com/aalm1233/lolita/releases/download/v2.79.7/lolita-2.79.7.apk",
+          "anonymous_full_download": true,
+          "bytes": 84103573,
+          "sha256": "d33e6f392ee71294a2500c4b07209d2899468282ffca632428876ac29ab84737",
+          "redirect_chain": [
+            {
+              "host": "gitee.com",
+              "status": 302
+            },
+            {
+              "host": "gitee.com",
+              "status": 302
+            },
+            {
+              "host": "foruda.gitee.com",
+              "status": 200
+            }
+          ]
+        },
+        "SHA256SUMS": {
+          "stable_url": "https://gitee.com/aalm1233/lolita/releases/download/v2.79.7/SHA256SUMS",
+          "anonymous_full_download": true,
+          "bytes": 84,
+          "sha256": "1add3f3ae071807047005bc970b9c7f237099b667ebff67b7e9b0e87edd518ab",
+          "redirect_chain": [
+            {
+              "host": "gitee.com",
+              "status": 302
+            },
+            {
+              "host": "gitee.com",
+              "status": 302
+            },
+            {
+              "host": "foruda.gitee.com",
+              "status": 200
+            }
+          ]
+        }
+      },
+      "apk_head": {
+        "http_status": 200,
+        "content_type": "application/zip",
+        "bytes": 84103573,
+        "redirect_chain": [
+          {
+            "host": "gitee.com",
+            "status": 302
+          },
+          {
+            "host": "gitee.com",
+            "status": 302
+          },
+          {
+            "host": "foruda.gitee.com",
+            "status": 200
+          }
+        ]
+      }
+    },
+    "giteePublicUpdate": {
+      "passed": false,
+      "attempts": [
+        "ERROR: API HTTP 403; response details suppressed",
+        "ERROR: API HTTP 403; response details suppressed"
+      ]
+    },
+    "actualAppUpdateFirst": {
+      "currentVersion": "2.79.7",
+      "passed": false,
+      "texts": [
+        "检查失败",
+        "当前版本：v2.79.7",
+        "Gitee 暂时拒绝访问或请求过于频繁，请稍后重试"
+      ]
+    },
+    "actualAppUpdate": {
+      "currentVersion": "2.79.7",
+      "passed": false,
+      "texts": [
+        "检查失败",
+        "当前版本：v2.79.7",
+        "Gitee 暂时拒绝访问或请求过于频繁，请稍后重试"
+      ]
+    },
+    "wishAndPreferencesPreservedAfterUpdateCheck": true,
+    "normalPublicCatalogRefreshAfterReconnect": {
+      "previousPublicEventsRetained": true,
+      "previousEventCount": 10,
+      "currentEventCount": 100
+    },
+    "giteeQuotaCleanup": {
+      "tag": "v2.78.10",
+      "release_id": 1295460,
+      "attachment_id": 3656481,
+      "name": "lolita-2.78.10.apk",
+      "bytes": 84038041,
+      "sha256": "6c9ffcb09ef06eed14e2e4d9a4921c543e57f6dd146bfde7db9c0844a73aec65",
+      "authorization": "2026-10-28 ongoing necessary oldest Gitee APK quota cleanup",
+      "new_source_commit": "a2c449236ac1c247cd9b3bac380c571c7b001334",
+      "at_utc": "2026-12-04T07:01:44.111401+00:00",
+      "github_fresh_anonymous_full_download_verified": true,
+      "three_complete_local_copies_verified": true,
+      "http_status": 204,
+      "old_release_and_checksum_retained": true
+    }
+  }
+}

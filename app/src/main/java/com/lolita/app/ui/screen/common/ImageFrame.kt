@@ -7,11 +7,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import com.lolita.app.ui.theme.LolitaSkin
 
 @Composable
 fun ImageFrame(
     modifier: Modifier = Modifier,
+    shadowElevation: Dp? = null,
     content: @Composable () -> Unit
 ) {
     val skin = LolitaSkin.current
@@ -22,7 +24,7 @@ fun ImageFrame(
         shape = skin.cardShape,
         color = MaterialTheme.colorScheme.surface,
         border = border,
-        shadowElevation = skin.imageFrameElevation
+        shadowElevation = shadowElevation ?: skin.imageFrameElevation
     ) {
         Box(modifier = Modifier.padding(skin.imageFramePadding)) {
             content()

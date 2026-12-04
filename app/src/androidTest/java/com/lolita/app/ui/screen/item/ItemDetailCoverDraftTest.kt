@@ -1,9 +1,19 @@
 package com.lolita.app.ui.screen.item
 
 import android.content.ContextWrapper
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Color
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.test.*
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewModelScope
@@ -13,10 +23,14 @@ import com.lolita.app.data.file.ImageFileHelper
 import com.lolita.app.data.generation.ImageTaskCoordinator
 import com.lolita.app.data.local.LolitaDatabase
 import com.lolita.app.data.local.entity.*
+import com.lolita.app.data.preferences.AppPreferences
 import com.lolita.app.data.repository.*
 import com.lolita.app.di.AppModule
 import com.lolita.app.domain.model.*
+import com.lolita.app.ui.screen.price.LocalPricingPreferences
 import com.lolita.app.ui.theme.LolitaTheme
+import com.lolita.app.ui.theme.SkinType
+import com.lolita.app.ui.theme.skin.component.SkinArtBackground
 import kotlinx.coroutines.*
 import org.junit.After
 import org.junit.Before
@@ -196,6 +210,113 @@ class ItemDetailCoverDraftTest {
         assertEquals(before.hashes, after.hashes)
         assertEquals(ImageSourceType.AI_GENERATED, fixture.db.imageProvenanceDao().get(1, cover)!!.sourceType)
         assertTrue(RecognitionRepository(fixture.db, fixture.context).isAppearanceOnly(cover))
+    }
+
+    @Test fun garmentSummaryAndOriginalDetailsAreReachableAcrossAllSkinsAtNormalTextSize() = runBlocking {
+        val db = fixture.db
+        val chart = fixture.image(Color.LTGRAY)
+        val secondChart = fixture.image(Color.WHITE)
+        val childImage = fixture.image(Color.CYAN)
+        db.coordinateDao().insertCoordinate(Coordinate(id = 1, name = "测试套装", description = ""))
+        val original = db.itemDao().getItemById(1)!!.copy(
+            style = "古典", season = "春,秋", source = "淘宝", colors = listOf("白色", "蓝色"),
+            coordinateId = 1, sizeChartImageUrl = chart, sizeChartImageUrls = listOf(chart, secondChart),
+            specificationsJson = WardrobeSpecifications(pattern = "蝴蝶",
+                clothing = ClothingSpecifications(lengthCm = "85", shoulderWidthCm = "36")).encode(),
+            composition = ItemComposition.SINGLE
+        )
+        db.itemDao().updateItem(original)
+        val child = Item(
+            id = 2, name = "白蝶发夹", brandId = 1, categoryId = 1, description = "",
+            status = ItemStatus.OWNED, parentItemId = 1, includedInParentPrice = true, imageUrls = listOf(childImage)
+        )
+        db.itemDao().insertItem(child)
+        val prefs = AppPreferences(fixture.context, PreferenceDataStoreFactory.create(scope = fixture.scope) {
+            File(fixture.root, "detail.preferences_pb")
+        })
+        prefs.setShowTotalPrice(true)
+        val vm = fixture.viewModel()
+        val skin = mutableStateOf(SkinType.CLASSIC)
+        val dark = mutableStateOf(false)
+        val destinations = mutableListOf<String>()
+        compose.setContent {
+            val config = Configuration(LocalConfiguration.current).apply {
+                uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                    if (dark.value) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+            }
+            CompositionLocalProvider(LocalConfiguration provides config, LocalPricingPreferences provides prefs) {
+                LolitaTheme(skin.value, dark.value) {
+                    Surface {
+                        Box(Modifier.fillMaxSize()) {
+                            SkinArtBackground(Modifier.fillMaxSize())
+                            ItemDetailScreen(1, {}, {}, viewModel = vm,
+                                onNavigateToItem = { destinations += "item:$it" },
+                                onNavigateToStorage = { room, _ -> destinations += "storage:$room" },
+                                onNavigateToCoordinate = { destinations += "coordinate:$it" },
+                                onNavigateToPriceManage = { destinations += "ledger" })
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitUntil(10_000) { vm.uiState.value.item?.id == 1L && vm.uiState.value.purchaseReviewsLoaded }
+        val shots = File(target.filesDir, "wardrobe-detail-native").apply { mkdirs() }
+        fun capture(name: String) {
+            compose.onRoot().captureToImage().asAndroidBitmap().let { bitmap ->
+                File(shots, "$name.png").outputStream().use {
+                    check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
+                }
+                bitmap.recycle()
+            }
+        }
+        for (skinType in SkinType.entries) for (night in listOf(false, true)) {
+            compose.runOnIdle { skin.value = skinType; dark.value = night }
+            compose.onNodeWithTag("item-detail-images").assertIsDisplayed()
+            compose.onNodeWithText("购入价").assertIsDisplayed()
+            compose.onNodeWithText("¥250.00").assertIsDisplayed()
+            listOf("尺码", "M", "白色", "蓝色", "古典", "封面测试 OP", "配套小物", "1 件").forEach {
+                compose.onNodeWithText(it).assertIsDisplayed()
+            }
+            capture("${skinType.name.lowercase()}-${if (night) "dark" else "light"}")
+        }
+        compose.runOnIdle { skin.value = SkinType.CLASSIC; dark.value = false }
+        compose.onNodeWithText("白蝶发夹").performScrollTo().performClick()
+        compose.onNodeWithText("管理小物").performScrollTo().performClick()
+        compose.onNodeWithText("新增小物").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("添加已有小物").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("解除关联").performScrollTo().performClick()
+        compose.onNodeWithText("解除小物关联").assertIsDisplayed()
+        compose.onNodeWithText("取消").performClick()
+        compose.onNodeWithText("完成").performScrollTo().performClick()
+        for (attribute in listOf("封面保留品牌", "春、秋", "淘宝", "图案：蝴蝶", "衣长：85", "肩宽：36", "原备注与账本必须保留")) {
+            compose.onNodeWithText(attribute).performScrollTo().assertIsDisplayed()
+        }
+        compose.onNodeWithText("尺码与资料图（2 张）").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("尺码表").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("原房间").performScrollTo().performClick()
+        compose.onNodeWithText("测试套装").performScrollTo().performClick()
+        compose.onNodeWithText("价格与付款").performScrollTo().performClick()
+        compose.onNodeWithText("已结清").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("订单明细").performScrollTo().performClick()
+        compose.onNodeWithText("订单总价（含邮费） ¥253.45").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("查看").performScrollTo().performClick()
+        compose.onNodeWithText("记录信息").performScrollTo().performClick()
+        compose.onNodeWithText("更新时间").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("更多操作").performClick()
+        compose.onNodeWithText("复制资料为新物品").assertIsDisplayed()
+        compose.onNodeWithText("删除物品").performClick()
+        compose.onNodeWithText("确认删除").assertIsDisplayed()
+        compose.onNodeWithText("取消").performClick()
+        prefs.setShowTotalPrice(false)
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("item-detail-price-overview").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithText("¥250.00").assertDoesNotExist()
+        compose.onNodeWithText("订单总价（含邮费） ¥253.45").assertDoesNotExist()
+        compose.onNodeWithText("已结清").performScrollTo().assertIsDisplayed()
+        compose.runOnIdle {
+            assertEquals(listOf("item:2", "storage:1", "coordinate:1", "ledger"), destinations)
+        }
+        assertEquals(original, db.itemDao().getItemById(1))
+        assertEquals(child, db.itemDao().getItemById(2))
     }
 
     @Test fun modifiedDraftDoesNotBlockLegacyGeneratedCoverOrLoseItsUnfinishedFields() = runBlocking {

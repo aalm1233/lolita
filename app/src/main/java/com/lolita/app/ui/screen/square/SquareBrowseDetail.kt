@@ -30,6 +30,8 @@ internal fun SquareBrowseDetail(c: SquareCatalog, e: SquareEvent, vm: SquareView
     val key by vm.browseKey.collectAsState(); val choices by vm.browseChoices.collectAsState()
     val selection = remember(c, e, key, choices) { vm.currentBrowseSelection() } ?: return
     val part = selection.part; val choice = selection.choice
+    val groups = remember(c, e) { SquarePresentation.groups(c, e) }
+    val group = groups.first { g -> g.members.any { it.key == part.key } }
     var viewer by remember { mutableStateOf<Pair<List<String>, Int>?>(null) }
     val state = rememberLazyListState(); ObserveSkinScroll(state)
     val height = (LocalConfiguration.current.screenHeightDp * 0.37f).dp.coerceIn(220.dp, 330.dp)
@@ -62,13 +64,13 @@ internal fun SquareBrowseDetail(c: SquareCatalog, e: SquareEvent, vm: SquareView
             }
         }
         item(key = "parts") {
-            SquarePartPicker(c, e, vm, part)
+            SquarePartPicker(c, e, vm, groups, part)
         }
 
         item(key = "choices") {
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("${c.shops.single { it.id == e.shopId }.name} · ${e.title.substringBefore(" · ")}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(SquarePresentation.partName(e, part), style = MaterialTheme.typography.titleLarge, modifier = Modifier.testTag("square-product-title"))
+                Text(group.label, style = MaterialTheme.typography.titleLarge, modifier = Modifier.testTag("square-product-title"))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("${SquareEventPresentation.badge(e)} · ${SquareEventPresentation.time(e, c.capturedAt).summary}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     InfoTip("时间与售卖依据", listOf(SquareEventPresentation.time(e, c.capturedAt).detail, e.state.orEmpty(), if (showAmounts) e.priceNote.orEmpty() else "").filter { it.isNotBlank() }.joinToString("\n"))
@@ -81,9 +83,8 @@ internal fun SquareBrowseDetail(c: SquareCatalog, e: SquareEvent, vm: SquareView
                     }
                 }
                 if (selection.onlyInCombination) Text("仅组合售卖", style = MaterialTheme.typography.bodySmall)
-                val group = SquarePresentation.groups(c, e).first { g -> g.members.any { it.key == part.key } }
                 val colors = group.members.flatMap { SquareBrowse.colors(c, it) }.distinct()
-                SquareSpecChoices("颜色", colors, if (group.members.size > 1) choice.color.ifEmpty { SquareBrowse.colors(c, part).single() } else choice.color, { color ->
+                SquareSpecChoices("颜色", colors, if (group.members.size > 1) choice.color.ifEmpty { SquareBrowse.colors(c, part).first() } else choice.color, { color ->
                     val member = group.members.firstOrNull { color in SquareBrowse.colors(c, it) } ?: part
                     vm.selectBrowseColor(member.key, color)
                 }, "square-color", allowUnset = group.members.size == 1)

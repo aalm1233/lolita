@@ -30,6 +30,79 @@ class SquarePresentationTest {
         assertEquals(2, SquarePresentation.groups(c, event(c, "angelo-villainess-elegance-deposit")).size)
     }
 
+    @Test fun compactMerchantNamesAndCompoundOptionsResolveTheOriginalColourSku() {
+        val original = catalog()
+        val event = event(original, "bow-bunny-acc-spot")
+        val product = original.products.single { it.id == "976892512716" }
+        val seeds = product.skus.filter { it.parts.singleOrNull()?.key in setOf("acc-01", "acc-02") }
+        assertEquals(2, seeds.size)
+
+        val patterns = listOf(
+            listOf("修身衬衫·生成色" to "修身衬衫·生成色（原价590元）",
+                "修身衬衫·绀色" to "修身衬衫·绀色（原价590元）"),
+            listOf("修身衬衫" to "修身衬衫 生成色", "修身衬衫" to "修身衬衫 绀色"),
+            listOf("修身衬衫 生成色" to "S码\t修身衬衫\t生成色",
+                "修身衬衫 绀色" to "M码\t修身衬衫\t绀色")
+        )
+        patterns.forEach { pattern ->
+            val rows = seeds.zip(pattern).mapIndexed { index, (sku, record) ->
+                val color = listOf("生成色", "绀色")[index]
+                val size = listOf("S", "M")[index]
+                val props = mapOf("颜色分类" to record.second, "尺码" to size)
+                sku.copy(
+                    color = color, size = size, price = (199 + index).toString(), form = "单品",
+                    props = props, rawProperties = props,
+                    parts = listOf(sku.parts.single().copy(
+                        name = record.first, category = "衬衫", isAccessory = false, color = color, size = size
+                    ))
+                )
+            }
+            val c = original.copy(products = listOf(product.copy(skus = rows)))
+            val group = SquarePresentation.groups(c, event).single()
+            assertEquals("修身衬衫", group.label)
+            assertEquals(2, group.members.size)
+            assertEquals(group.members.last(), group.matchingMembers(c, "绀色").single())
+            assertEquals(SquareBrowse.parts(c, event).map { it.key }, group.members.map { it.key })
+
+            val blue = group.matchingMembers(c, "绀色").single()
+            val choice = SquareBrowseChoice(blue.key, "绀色", "M")
+            val selection = SquareBrowse.select(c, blue, choice)
+            assertEquals(rows.last().key, selection.selectedSkuKey)
+            assertEquals("200", selection.quote)
+            assertEquals(rows.last().photoPaths.orEmpty(), selection.photos)
+            val request = SquareBrowse.request(c, event, listOf(choice), false)
+            assertEquals(rows.last().variantId, SquareWishPlans.build(c, request).single()
+                .snapshot.members.single().origins.single().candidates.single().variantId)
+        }
+    }
+
+    @Test fun merchantDetailsInsideColourOptionsCannotCollapseRealStylesOrAmbiguousColours() {
+        val original = catalog()
+        val event = event(original, "bow-bunny-acc-spot")
+        val product = original.products.single { it.id == "976892512716" }
+        val rows = product.skus.filter { it.parts.singleOrNull()?.key in setOf("acc-01", "acc-02", "acc-03") }
+        assertEquals(3, rows.size)
+        fun groups(vararg skus: SquareSku) =
+            SquarePresentation.groups(original.copy(products = listOf(product.copy(skus = skus.toList()))), event)
+
+        val cotton = rows[0].copy(rawProperties = rows[0].rawProperties + ("颜色分类" to "经典颈饰（白粉）·棉版"))
+        val silk = rows[1].copy(rawProperties = rows[1].rawProperties + ("颜色分类" to "经典颈饰（白蓝）·丝绸版"))
+        assertEquals(2, groups(cotton, silk).size)
+
+        val duplicate = rows[2].copy(
+            rawProperties = rows[0].rawProperties,
+            parts = rows[2].parts.map { it.copy(name = "经典颈饰（白粉）", color = "白粉") }
+        )
+        assertEquals(3, groups(rows[0], rows[1], duplicate).size)
+        assertEquals(2, groups(rows[0], rows[1].copy(form = "套装")).size)
+
+        fun compound(sku: SquareSku, color: String) = sku.copy(
+            rawProperties = sku.rawProperties + ("颜色分类" to color),
+            parts = listOf(sku.parts.single().copy(name = "同系列裙", color = color))
+        )
+        assertEquals(2, groups(compound(rows[0], "蓝色长款"), compound(rows[1], "粉色短款")).size)
+    }
+
     @Test fun accessoryFilterOpensActualAccessoryAndColourFromMatchingSku() {
         val c = catalog(); val e = event(c, "jixiangtian-2025-repeat-drop")
         val filter = SquareBrowseFilter(shop = e.shopId, form = "小物")

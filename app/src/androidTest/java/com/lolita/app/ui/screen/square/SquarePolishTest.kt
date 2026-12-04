@@ -88,10 +88,10 @@ class SquarePolishTest {
         testRoot.deleteRecursively()
         ImageFileHelper.configure(target, com.lolita.app.di.AppModule.database())
     }
-    private fun imported(scrollable: Boolean = false, scrollKind: String? = null): SquareCatalog = io {
-        val input = File(target.cacheDir, "polish-public-fixture.zip")
+    private fun imported(scrollable: Boolean = false, scrollKind: String? = null, fixtureName: String = "square-polish"): SquareCatalog = io {
+        val input = File(target.cacheDir, "$fixtureName-public-fixture.zip")
         if (!input.isFile) {
-            val fd = inst.uiAutomation.executeShellCommand("cat /sdcard/Download/square-polish.zip")
+            val fd = inst.uiAutomation.executeShellCommand("cat /sdcard/Download/$fixtureName.zip")
             FileInputStream(fd.fileDescriptor).use { source -> input.outputStream().use { source.copyTo(it) } }; fd.close()
         }
         val preview = repo.preview(Uri.fromFile(input)) {}
@@ -498,6 +498,49 @@ class SquarePolishTest {
         compose.onNodeWithTag("square-color:棕色").performClick()
         assertEquals("acc-04", model!!.currentBrowsePart()!!.partKey)
         assertTrue(model!!.currentWishMatch().exact.isEmpty())
+    }
+
+    @Test fun merchantColourSuffixesKeepOneItemAndSelectTheActualWishVariant() {
+        val c = imported(fixtureName = "square-color-variants")
+        val event = c.events.single { it.id == "b-grade-clearance-spot" }
+        val group = SquarePresentation.groups(c, event).single { it.label == "单排扣修身长袖衬衫" }
+        assertEquals(setOf("bg-03", "bg-04"), group.members.map { it.partKey }.toSet())
+        val colors = group.members.flatMap { SquareBrowse.colors(c, it) }
+        assertEquals(setOf("生成色", "绀色"), colors.toSet())
+
+        show()
+        open(event.id)
+        compose.onNodeWithTag("square-all-parts").performScrollTo().performClick()
+        compose.onNodeWithTag("square-part-search").performTextInput("绀色")
+        compose.onNodeWithTag("square-part-option-${group.key}").performClick()
+        assertEquals("绀色", model!!.currentBrowseChoice()!!.color)
+        assertEquals("bg-04", model!!.currentBrowsePart()!!.partKey)
+        scroll("square-product-title")
+        compose.onNodeWithTag("square-product-title").assertTextEquals(group.label)
+        scroll("square-color:生成色")
+        compose.onNodeWithTag("square-color:生成色").performClick()
+        assertEquals("bg-03", model!!.currentBrowsePart()!!.partKey)
+        scroll("square-product-title")
+        compose.onNodeWithTag("square-product-title").assertTextEquals(group.label)
+        screenshot("same-garment-colour-detail")
+
+        compose.onNodeWithText("选多件").performClick()
+        compose.onNodeWithTag("square-wish-search").performTextInput("绀色")
+        val memberTag = "square-wish-part-bg-04"
+        compose.onNodeWithTag("square-wish-options").performScrollToNode(hasTestTag(memberTag))
+        compose.onNodeWithTag(memberTag).performClick()
+        assertEquals(setOf("生成色", "绀色"), model!!.selectedWishes().map { it.color }.toSet())
+        screenshot("same-garment-colour-wish")
+        inst.uiAutomation.executeShellCommand("input keyevent 4").close()
+        for (type in SkinType.entries) for (night in listOf(false, true)) {
+            compose.runOnIdle { skin.value = type; dark.value = night }
+            compose.onNodeWithTag(memberTag).assertIsDisplayed()
+            compose.onNodeWithTag("square-save-wishes").assertIsDisplayed()
+            screenshot("same-garment-colour-${type.name.lowercase()}-${if (night) "dark" else "light"}")
+        }
+        compose.onNodeWithTag("square-save-wishes").performClick()
+        compose.waitUntil(25000) { io { db.itemDao().getItemCount() } == 2 && model!!.busy.value == null }
+        assertEquals(setOf("生成色", "绀色"), io { db.itemDao().getAllItemsList() }.flatMap { it.colors }.toSet())
     }
 
     @Test fun accessoryFilterCardAndDetailAgreeAndClearKeepsShopAndSearch() {

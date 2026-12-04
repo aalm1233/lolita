@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import com.lolita.app.data.local.entity.ItemStatus
 import com.lolita.app.data.square.*
 import com.lolita.app.ui.screen.common.*
@@ -47,19 +48,38 @@ internal fun SquareWishSheet(c: SquareCatalog, vm: SquareViewModel) {
                         shape = LolitaSkin.current.cardShape, modifier = Modifier.fillMaxWidth().testTag("square-wish-search"))
                     Text("已选 ${choices.size} 件", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
                 }
-                items(groups.filter { group -> group.label.contains(query, true) || group.members.any { it.name.contains(query, true) } }, key = { it.key }) { group ->
+                items(groups.filter { it.matchingMembers(c, query).isNotEmpty() }, key = { it.key }) { group ->
                     Column {
-                        if (group.members.size > 1) TextButton(onClick = { expanded = if (group.key in expanded) expanded - group.key else expanded + group.key }, modifier = Modifier.fillMaxWidth()) {
-                            Text(group.label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                            Text("${group.members.size} 色 · 已选 ${choices.count { choice -> group.members.any { it.key == choice.key } }} · ${if (group.key in expanded) "收起" else "展开"}")
+                        val groupedColors = group.members.size > 1
+                        val searching = query.isNotBlank()
+                        val isExpanded = group.key in expanded
+                        if (groupedColors) {
+                            val toggle = if (searching) Modifier else Modifier.clickable(role = Role.Button) {
+                                expanded = if (isExpanded) expanded - group.key else expanded + group.key
+                            }
+                            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).then(toggle).padding(horizontal = 12.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                val colorCount = group.members.sumOf { SquareBrowse.colors(c, it).size }
+                                val selectedCount = choices.count { choice -> group.members.any { it.key == choice.key } }
+                                Column(Modifier.weight(1f)) {
+                                    Text(group.label, style = MaterialTheme.typography.titleSmall)
+                                    Text(if (selectedCount == 0) "$colorCount 色" else "$colorCount 色 · 已选 $selectedCount",
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                if (!searching) Text(if (isExpanded) "收起" else "展开",
+                                    style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            }
                         }
-                        if (group.members.size == 1 || group.key in expanded || query.isNotBlank()) group.members.filter { query.isBlank() || group.label.contains(query, true) || it.name.contains(query, true) }.forEach { option ->
+                        if (!groupedColors || isExpanded || searching) group.matchingMembers(c, query).forEach { option ->
                             val choice = choices.firstOrNull { it.key == option.key }
-                            val cover = SquareBrowse.select(c, option, choice ?: SquareBrowseChoice(option.key, SquareBrowse.colors(c, option).firstOrNull().orEmpty())).photos.firstOrNull()
-                            Row(Modifier.fillMaxWidth().testTag("square-wish-part-${option.partKey}").clickable(enabled = busy == null) { vm.toggleWish(option.key) }, verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(choice != null, { vm.toggleWish(option.key) }, enabled = busy == null)
+                            val colors = SquareBrowse.colors(c, option)
+                            val label = if (groupedColors) colors.joinToString(" / ") else SquarePresentation.partName(event, option)
+                            val toggleColor = if (groupedColors) colors.singleOrNull().orEmpty() else ""
+                            val cover = SquareBrowse.select(c, option, choice ?: SquareBrowseChoice(option.key, colors.firstOrNull().orEmpty())).photos.firstOrNull()
+                            Row(Modifier.fillMaxWidth().testTag("square-wish-part-${option.partKey}").clickable(enabled = busy == null) { vm.toggleWish(option.key, toggleColor) }, verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(choice != null, { vm.toggleWish(option.key, toggleColor) }, enabled = busy == null)
                                 cover?.let { LolitaShimmerImage(vm.image(it), option.name, Modifier.size(46.dp, 58.dp), ContentScale.Fit, circularRevealEnabled = false) }
-                                Text(SquarePresentation.partName(event, option), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).padding(start = 10.dp))
+                                Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).padding(start = 10.dp))
                             }
                         }
                     }

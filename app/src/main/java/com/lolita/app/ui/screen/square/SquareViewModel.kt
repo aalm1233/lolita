@@ -72,8 +72,14 @@ class SquareViewModel(private val repository:SquareRepository=AppModule.squareRe
         saved["square.multiChoices"]=SquarePackage.gson.toJson(listOf(choice));saved["square.multiGrouped"]=false;saved["square.multiOpen"]=true}
     fun closeMulti(){if(_busy.value==null)saved["square.multiOpen"]=false}
     fun selectedWishes()=choices(multiChoices.value)
-    fun toggleWish(key:String){if(_busy.value!=null)return;val current=selectedWishes();val next=if(current.any{it.key==key})current.filterNot{it.key==key}else current+SquareBrowseChoice(key)
-        saved["square.multiChoices"]=SquarePackage.gson.toJson(next);if(next.size<2)saved["square.multiGrouped"]=false}
+    fun toggleWish(key: String, color: String = "") {
+        if (_busy.value != null) return
+        val current = selectedWishes()
+        val next = if (current.any { it.key == key }) current.filterNot { it.key == key }
+        else current + SquareBrowseChoice(key, color)
+        saved["square.multiChoices"] = SquarePackage.gson.toJson(next)
+        if (next.size < 2) saved["square.multiGrouped"] = false
+    }
     fun changeWish(key:String,color:String?=null,size:String?=null){if(_busy.value!=null)return
         val part=browseParts().firstOrNull{it.key==key}?:return;val c=catalog.value?:return
         saved["square.multiChoices"]=SquarePackage.gson.toJson(selectedWishes().map { choice->if(choice.key!=key)choice else {

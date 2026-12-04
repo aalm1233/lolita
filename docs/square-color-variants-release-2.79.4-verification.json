@@ -1,0 +1,46 @@
+{
+  "version": "2.79.4",
+  "versionCode": 175,
+  "sourceCommit": "7923670973069214ace86d0964ed84bf47580803",
+  "sha256": "6881aeecf6a8ec168b7753fd5376b172fce4c97e039268d805c89b6338ff2558",
+  "bytes": 84087189,
+  "checks": {
+    "targetedJvmTests": 22,
+    "deviceTests": 1,
+    "sevenSkinsLightDark": true,
+    "realIme": true,
+    "debugBuild": true,
+    "cleanSignedReleaseWithLintVital": true,
+    "officialReleaseCoverUpgrade": {
+      "passed": true,
+      "oldVersion": "2.79.3",
+      "newVersion": "2.79.4",
+      "scope": "Existing release AVD, empty wardrobe with saved settings",
+      "statePreserved": true,
+      "checked": {
+        "schemaVersion": 34,
+        "recordCounts": {
+          "items": 0,
+          "item_source_records": 0,
+          "payments": 0,
+          "payment_stages": 0,
+          "order_bindings": 0,
+          "item_drafts": 0
+        },
+        "settingsSha256": "f3e031be9e1fed597f5fca5c48d6f0a0b4e646b9b14a064323364cd3538c3372"
+      },
+      "coldLaunches": 2
+    },
+    "githubFullDownloadShaAndHead": true,
+    "giteeFullDownloadShaAndHead": true,
+    "giteePublicLatestVersion": "v2.79.4",
+    "actualAppUpdateCheck": true,
+    "originalAppSettingsAfterUpdateCheckPreserved": true
+  },
+  "nativeScenario": "OZZONJAPAN public apparel fixture; grouping, actual colour switch, original specification and separate saved wishes.",
+  "limits": "Source identity remains per original specification. The cover upgrade uses a dedicated release emulator with empty wardrobe and existing settings.",
+  "giteeQuotaCleanup": {
+    "removedOnly": "v2.78.6 APK attachment",
+    "olderReleasePageAndChecksumsPreserved": true
+  }
+}

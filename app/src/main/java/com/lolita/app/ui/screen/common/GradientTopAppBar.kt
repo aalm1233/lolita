@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.lolita.app.ui.theme.appBarTitle
@@ -37,18 +38,25 @@ fun GradientTopAppBar(
     compact: Boolean = true,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
-    hazeState: HazeState? = LocalHazeState.current
+    hazeState: HazeState? = LocalHazeState.current,
+    showBackgroundArt: Boolean = false
 ) {
     val skin = LolitaSkin.current
-    val gradient = if (isSystemInDarkTheme()) {
-        Brush.horizontalGradient(skin.gradientColorsDark)
+    val isDark = isSystemInDarkTheme()
+    val gradient = if (showBackgroundArt) {
+        SolidColor(Color.Transparent)
     } else {
-        Brush.horizontalGradient(skin.gradientColors)
+        Brush.horizontalGradient(if (isDark) skin.gradientColorsDark else skin.gradientColors)
     }
 
-    val blurEnabled = skin.topBarBlurEnabled && hazeState != null
-    val isDark = isSystemInDarkTheme()
-    val topBarContentColor = if (isDark) Color.White else Color(0xFF1A1A2E)
+    val blurEnabled = skin.topBarBlurEnabled && hazeState != null && !showBackgroundArt
+    val topBarContentColor = if (showBackgroundArt) {
+        MaterialTheme.colorScheme.onSurface
+    } else if (isDark) {
+        Color.White
+    } else {
+        Color(0xFF1A1A2E)
+    }
 
     if (compact) {
         Surface(

@@ -1,5 +1,6 @@
 package com.lolita.app.ui.screen.square
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -13,6 +14,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
@@ -36,8 +39,15 @@ internal fun SquareBrowseDetail(c: SquareCatalog, e: SquareEvent, vm: SquareView
     val state = rememberLazyListState(); ObserveSkinScroll(state)
     val height = (LocalConfiguration.current.screenHeightDp * 0.37f).dp.coerceIn(220.dp, 330.dp)
     fun view(paths: List<String>, index: Int = 0) { if (paths.isNotEmpty()) viewer = paths.map(vm::image) to index }
-    LazyColumn(Modifier.fillMaxSize().testTag("square-product"), state = state,
-        contentPadding = PaddingValues(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    val readingSurface = MaterialTheme.colorScheme.background.copy(alpha = .40f)
+    LazyColumn(
+        modifier = Modifier.fillMaxSize()
+            .background(Brush.verticalGradient(.42f to Color.Transparent, 1f to readingSurface))
+            .testTag("square-product"),
+        state = state,
+        contentPadding = PaddingValues(top = 8.dp, bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
         item(key = "hero") {
             key(part.key, choice) {
                 val bundlePhotos = if (group.variants.any { it.batch.isNotEmpty() } && selection.onlyInCombination) {
@@ -45,8 +55,12 @@ internal fun SquareBrowseDetail(c: SquareCatalog, e: SquareEvent, vm: SquareView
                 } else emptyList()
                 val hero = selection.photos.ifEmpty { bundlePhotos.ifEmpty { selection.seriesPhotos } }
                 val reference = selection.photos.isEmpty() && hero.isNotEmpty()
-                Column {
-                    ImageFrame(Modifier.fillMaxWidth().height(if(hero.isEmpty())96.dp else height).testTag("square-product-images")) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    ImageFrame(
+                        modifier = Modifier.fillMaxWidth().height(if (hero.isEmpty()) 96.dp else height)
+                            .testTag("square-product-images"),
+                        shadowElevation = 0.dp
+                    ) {
                         if (hero.isNotEmpty()) Box(Modifier.fillMaxSize()) {
                             ImageGalleryPager(hero.map(vm::image), { view(hero, it) }, Modifier.fillMaxSize(), part.name, contentScale = ContentScale.Fit)
                             if (reference) Surface(Modifier.align(Alignment.TopStart).padding(8.dp).testTag("square-series-reference"),
@@ -62,18 +76,25 @@ internal fun SquareBrowseDetail(c: SquareCatalog, e: SquareEvent, vm: SquareView
                         }
                     }
                     if (reference) Text("未提供对应单品图，参考图不作为心愿封面。", style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 6.dp))
                 }
             }
         }
-        item(key = "parts") {
-            SquarePartPicker(c, e, vm, groups, part)
+        item(key = "identity") {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        "${c.shops.single { it.id == e.shopId }.name} · ${e.title.substringBefore(" · ")}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(group.label, style = MaterialTheme.typography.titleLarge, modifier = Modifier.testTag("square-product-title"))
+                }
+                SquarePartPicker(c, e, vm, groups, part)
+            }
         }
-
         item(key = "choices") {
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("${c.shops.single { it.id == e.shopId }.name} · ${e.title.substringBefore(" · ")}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(group.label, style = MaterialTheme.typography.titleLarge, modifier = Modifier.testTag("square-product-title"))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("${SquareEventPresentation.badge(e)} · ${SquareEventPresentation.time(e, c.capturedAt).summary}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     InfoTip("时间与售卖依据", listOf(SquareEventPresentation.time(e, c.capturedAt).detail, e.state.orEmpty(), if (showAmounts) e.priceNote.orEmpty() else "").filter { it.isNotBlank() }.joinToString("\n"))

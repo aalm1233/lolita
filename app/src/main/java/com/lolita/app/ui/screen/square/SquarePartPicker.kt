@@ -32,7 +32,7 @@ internal fun SquarePartPicker(c: SquareCatalog, e: SquareEvent, vm: SquareViewMo
         else vm.selectBrowse(members.firstOrNull { it.key == selected.key }?.key ?: members.first().key)
         expanded = false
     }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         LazyRow(Modifier.weight(1f).testTag("square-part-list"), state = rowState, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(groups, key = { it.key }) { group ->
                 FilterChip(group.members.any { it.key == selected.key }, { choose(group.members) },

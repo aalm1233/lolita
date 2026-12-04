@@ -8,13 +8,19 @@ import android.content.ContextWrapper
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.net.Uri
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
@@ -36,6 +42,7 @@ import com.lolita.app.domain.model.ItemComposition
 import com.lolita.app.domain.model.CategorySemantic
 import com.lolita.app.domain.usecase.AddSquareWishUseCase
 import com.lolita.app.ui.screen.common.GalleryCard
+import com.lolita.app.ui.screen.common.GalleryCardCaption
 import com.lolita.app.ui.screen.item.ItemCardData
 import com.lolita.app.ui.theme.*
 import com.lolita.app.ui.theme.skin.component.SkinArtBackground
@@ -248,6 +255,64 @@ class SquarePolishTest {
         selectMode("瀑布流", "网格")
         compose.onNodeWithTag("square-shop-chip").assertIsDisplayed()
         category("现货").assertIsSelected()
+    }
+
+    @Test fun waterfallCaptionFadesFromThePhotoAndKeepsWhiteLabelsReadable() {
+        val backdrop = mutableStateOf(Color.White)
+        compose.setContent {
+            LolitaTheme(SkinType.CLASSIC, darkTheme = false) {
+                Box(Modifier.size(180.dp, 184.dp).background(backdrop.value).testTag("photo")) {
+                    GalleryCardCaption("瀑布流标题", "浅底示例店铺", strongContrast = true)
+                }
+            }
+        }
+        val photo = compose.onNodeWithTag("photo")
+        val cover = photo.fetchSemanticsNode().boundsInRoot
+        val title = compose.onNodeWithText("瀑布流标题").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val shop = compose.onNodeWithText("浅底示例店铺").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val titleY = (title.top - cover.top).toInt()
+        val shopY = (shop.top - cover.top).toInt()
+        val fade = (cover.width * 26f / 180f).toInt()
+        val x = (cover.width * 4f / 180f).toInt()
+        for (background in listOf(Color.White, Color(0xFF222222))) {
+            compose.runOnIdle { backdrop.value = background }
+            val pixels = photo.captureToImage().toPixelMap()
+            val top = pixels[x, titleY - fade + 1]
+            val midpoint = pixels[x, titleY - fade / 2]
+            val titleBackground = pixels[x, titleY + 2]
+            val shopBackground = pixels[x, shopY + 2]
+            assertEquals("The edge of the fade should stay part of the photograph", background.red, top.red, .03f)
+            assertTrue("The midpoint should be between photo and title shade", midpoint.red in titleBackground.red..top.red)
+            assertTrue("White photo shows a progressive fade", background != Color.White || midpoint.red in 0.70f..0.94f)
+            val subtitleColor = Color.White.copy(alpha = .8f).compositeOver(shopBackground)
+            assertTrue((Color.White.luminance() + .05f) / (titleBackground.luminance() + .05f) >= 4.5f)
+            assertTrue((subtitleColor.luminance() + .05f) / (shopBackground.luminance() + .05f) >= 4.5f)
+        }
+    }
+
+    @Test fun productPhotoAndIdentityAlignAbovePartChoicesAcrossSevenSkins() {
+        val catalog = imported()
+        val event = catalog.events.single { it.id == "dorothy-cotton" }
+        val shopName = catalog.shops.single { it.id == event.shopId }.name
+        val identity = "$shopName · ${event.title.substringBefore(" · ")}"
+        show()
+        open(event.id)
+        for (type in SkinType.entries) for (night in listOf(false, true)) {
+            compose.runOnIdle { skin.value = type; dark.value = night }
+            val container = compose.onNodeWithTag("square-product").getUnclippedBoundsInRoot()
+            val frame = compose.onNodeWithTag("square-product-images").assertIsDisplayed().getUnclippedBoundsInRoot()
+            val source = compose.onNodeWithText(identity).assertIsDisplayed().getUnclippedBoundsInRoot()
+            val title = compose.onNodeWithTag("square-product-title").assertIsDisplayed().getUnclippedBoundsInRoot()
+            val parts = compose.onNodeWithTag("square-part-list").assertIsDisplayed().getUnclippedBoundsInRoot()
+            assertEquals(16f, (frame.left - container.left).value, .75f)
+            assertEquals(16f, (container.right - frame.right).value, .75f)
+            assertEquals(frame.left, source.left)
+            assertEquals(frame.left, title.left)
+            assertEquals(frame.left, parts.left)
+            assertTrue(frame.bottom <= source.top && source.bottom <= title.top && title.bottom <= parts.top)
+            compose.onNodeWithTag("square-add-wish").assertIsDisplayed()
+            screenshot("refined-detail-${type.name.lowercase()}-${if (night) "dark" else "light"}")
+        }
     }
 
     @Test fun wardrobeGalleryRetainsNameBrandSpecsAndClick() {

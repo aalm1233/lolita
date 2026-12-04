@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -97,17 +98,28 @@ fun GalleryCard(
 
 @Composable
 internal fun BoxScope.GalleryCardCaption(title: String, subtitle: String?, detailLine: String = "", strongContrast: Boolean = false) {
+    val topPadding = if (strongContrast) 26.dp else 6.dp
+    val scrim = if (strongContrast) {
+        Modifier.drawWithCache {
+            // End the lighter part of the fade before the text, even when text height changes.
+            val textStart = (topPadding.toPx() / size.height).coerceIn(0f, 1f)
+            val gradient = Brush.verticalGradient(
+                0f to Color.Transparent,
+                (textStart * .5f) to Color.Black.copy(alpha = .16f),
+                textStart to Color.Black.copy(alpha = .64f),
+                1f to Color.Black.copy(alpha = .88f)
+            )
+            onDrawBehind { drawRect(gradient) }
+        }
+    } else {
+        Modifier.background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = .6f))))
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .align(Alignment.BottomCenter)
-            .background(
-                Brush.verticalGradient(
-                    if (strongContrast) listOf(Color.Black.copy(alpha = .64f), Color.Black.copy(alpha = .91f))
-                    else listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f))
-                )
-            )
-            .padding(horizontal = 8.dp, vertical = 6.dp)
+            .then(scrim)
+            .padding(start = 8.dp, top = topPadding, end = 8.dp, bottom = 6.dp)
     ) {
         Column {
             Text(

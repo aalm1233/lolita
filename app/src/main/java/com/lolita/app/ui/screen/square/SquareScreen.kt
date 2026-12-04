@@ -79,11 +79,18 @@ fun SquareScreen(onEditDraft:(String)->Unit,onOpenItem:(Long)->Unit,viewModel:Sq
                 }
                 else SquareWishDock(viewModel,onOpenItem,busy==null)
             }
-        },topBar={if(event!=null)GradientTopAppBar(title={Text(if(choosing)listOf("选择完整规格","拆出我的物品","挑选对应资料","登记预览")[step.coerceIn(0,3)] else "商品详情")},
-            modifier=Modifier.testTag("square-detail-topbar"),
-            navigationIcon={IconButton(onClick=viewModel::back,enabled=busy==null,
-                modifier=Modifier.semantics { contentDescription = "返回" }){SkinIcon(IconKey.ArrowBack)}},
-            actions = { Spacer(Modifier.width(if (LolitaSkin.current.skinType == com.lolita.app.ui.theme.SkinType.COUNTRY) 52.dp else 48.dp)) })}){padding->
+        },topBar={
+            if (event != null) GradientTopAppBar(
+                title = { Text(if (choosing) listOf("选择完整规格", "拆出我的物品", "挑选对应资料", "登记预览")[step.coerceIn(0, 3)] else "商品详情") },
+                modifier = Modifier.testTag("square-detail-topbar"),
+                navigationIcon = {
+                    IconButton(onClick = viewModel::back, enabled = busy == null,
+                        modifier = Modifier.semantics { contentDescription = "返回" }) { SkinIcon(IconKey.ArrowBack) }
+                },
+                actions = { Spacer(Modifier.width(if (LolitaSkin.current.skinType == com.lolita.app.ui.theme.SkinType.COUNTRY) 52.dp else 48.dp)) },
+                showBackgroundArt = event.canRegister && !choosing
+            )
+        }){padding->
         Box(Modifier.fillMaxSize().then(if(event==null)Modifier.statusBarsPadding() else Modifier).padding(padding).consumeWindowInsets(padding)) {
             when {
                 event==null->PullToRefreshBox(isRefreshing=refreshing,onRefresh=viewModel::refresh,modifier=Modifier.fillMaxSize().testTag("square-refresh")) {

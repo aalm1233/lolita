@@ -1,0 +1,71 @@
+{
+  "version": "2.79.6",
+  "versionCode": 177,
+  "sourceCommit": "63f61f2e8275373166b658b86ff52f2f0209d981",
+  "apkSha256": "c35de47ed2ef13a49c8d29bfa93758424a2625d19875563ee34bdcb3a2fb658b",
+  "apkBytes": 84103573,
+  "catalog": {
+    "groupsConfirmed": 48,
+    "passed": true,
+    "events": 202,
+    "lanternSkuRoutes": 448,
+    "velvetStyleGroups": 2,
+    "registerablePartRows": 629,
+    "products": 254,
+    "shops": 17,
+    "auditedGroupSkuRoutes": 202,
+    "lanternGroups": 2,
+    "cursor": 2646,
+    "beforeSelectorRows": 892,
+    "originalLanternSkus": 224,
+    "lanternColors": 7,
+    "lanternSizes": 4,
+    "lanternTailBatches": 8,
+    "extraMergedGroupsOutsideAudit": 0,
+    "publicCatalogWasReadOnly": true
+  },
+  "checks": {
+    "targetedJvmTests": 22,
+    "nativeDeviceTests": 2,
+    "sevenSkinsLightAndDark": true,
+    "originalSkuPersistedByNativeWishFlow": true,
+    "debugBuild": true,
+    "committedCleanSignedReleaseWithLintVital": true,
+    "officialUpgrade": {
+      "passed": true,
+      "oldVersion": "2.79.5",
+      "newVersion": "2.79.6",
+      "coldLaunches": 2,
+      "retainedState": {
+        "schemaVersion": 34,
+        "recordCounts": {
+          "items": 0,
+          "item_source_records": 0,
+          "payments": 0,
+          "payment_stages": 0,
+          "order_bindings": 0,
+          "item_drafts": 0
+        },
+        "settingsSha256": "f3e031be9e1fed597f5fca5c48d6f0a0b4e646b9b14a064323364cd3538c3372"
+      },
+      "scope": "专用正式模拟器及已保存的设置",
+      "emulatorHostRestartBeforeAttempt": true
+    },
+    "githubFullDownloadShaAndHead": true,
+    "giteeFullDownloadShaAndHead": true,
+    "giteeAnonymousVersionApiHttpStatuses": [
+      403,
+      403
+    ],
+    "actualAppUpdate": {
+      "passed": true,
+      "alreadyLatest": true,
+      "currentVersion": "2.79.6"
+    },
+    "settingsPreservedAfterAppCheck": true
+  },
+  "giteeQuotaCleanup": {
+    "removedOnly": "v2.78.9 APK attachment",
+    "releaseAndChecksumsRetained": true
+  }
+}

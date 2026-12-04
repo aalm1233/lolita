@@ -31,12 +31,13 @@ internal fun SquareWishSheet(c: SquareCatalog, vm: SquareViewModel) {
     val choices = remember(json) { vm.selectedWishes() }
     val parts = remember(c, vm.eventId.value) { vm.browseParts() }
     val event = c.events.first { it.id == vm.eventId.value }
-    val groups = remember(c, event) { SquarePresentation.groups(c, event) }
+    val groups = remember(c, event) { vm.displayGroups(c, event) }
     var query by rememberSaveable { mutableStateOf("") }
     var expanded by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
     var editing by rememberSaveable { mutableStateOf(choices.firstOrNull()?.key) }
     val selected = choices.firstOrNull { it.key == editing } ?: choices.firstOrNull()
     val part = parts.firstOrNull { it.key == selected?.key }
+    val selectedGroup = groups.firstOrNull { group -> group.members.any { it.key == selected?.key } }
     ModalBottomSheet(onDismissRequest = vm::closeMulti, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surface, dragHandle = if (busy == null) ({ BottomSheetDefaults.DragHandle() }) else null) {
         Column(Modifier.fillMaxWidth().imePadding().testTag("square-wish-sheet")) {
@@ -49,7 +50,24 @@ internal fun SquareWishSheet(c: SquareCatalog, vm: SquareViewModel) {
                     Text("已选 ${choices.size} 件", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
                 }
                 items(groups.filter { it.matchingMembers(c, query).isNotEmpty() }, key = { it.key }) { group ->
-                    Column {
+                    if (group.variants.isNotEmpty()) {
+                        val current = choices.firstOrNull { choice -> group.members.any { it.key == choice.key } }
+                        val matching = group.matchingMembers(c, query).map { it.key }.toSet()
+                        val variant = current?.let(group::variantFor)
+                            ?: group.variants.first { it.choice.key in matching }
+                        val toggle = { vm.toggleVariantWish(group, variant) }
+                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("square-wish-group-${group.key}")
+                            .clickable(enabled = busy == null, onClick = toggle), verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(current != null, { toggle() }, enabled = busy == null)
+                            Column(Modifier.weight(1f)) {
+                                Text(group.label, style = MaterialTheme.typography.titleSmall)
+                                val context = listOf(variant.color, variant.size, variant.batch)
+                                    .filter(String::isNotEmpty).joinToString(" · ")
+                                if (current != null) Text(context, style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    } else Column {
                         val groupedColors = group.members.size > 1
                         val searching = query.isNotBlank()
                         val isExpanded = group.key in expanded
@@ -94,12 +112,23 @@ internal fun SquareWishSheet(c: SquareCatalog, vm: SquareViewModel) {
                 if (part != null && selected != null) item {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (choices.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            choices.forEach { choice -> FilterChip(selected.key == choice.key, { editing = choice.key }, label = { Text(SquarePresentation.partName(event, parts.first { it.key == choice.key })) }) }
+                            choices.forEach { choice ->
+                                val group = groups.firstOrNull { it.members.any { member -> member.key == choice.key } }
+                                group?.let { FilterChip(selected.key == choice.key, { editing = choice.key }, label = { Text(group.label) }) }
+                            }
                         }
-                        SquareSpecChoices("${part.name} · 颜色", SquareBrowse.colors(c, part), selected.color,
-                            { vm.changeWish(part.key, color = it) }, "square-wish-color")
-                        SquareSpecChoices("${part.name} · 尺码", SquareBrowse.sizes(c, part, selected.color), selected.size,
-                            { vm.changeWish(part.key, size = it) }, "square-wish-size")
+                        val variant = selectedGroup?.variantFor(selected)
+                        if (variant != null) {
+                            SquareVariantSpecs(selectedGroup, variant, { next ->
+                                vm.changeVariantWish(selected.key, next)
+                                editing = next.choice.key
+                            }, "square-wish")
+                        } else {
+                            SquareSpecChoices("${part.name} · 颜色", SquareBrowse.colors(c, part), selected.color,
+                                { vm.changeWish(part.key, color = it) }, "square-wish-color")
+                            SquareSpecChoices("${part.name} · 尺码", SquareBrowse.sizes(c, part, selected.color), selected.size,
+                                { vm.changeWish(part.key, size = it) }, "square-wish-size")
+                        }
                     }
                 }
             }

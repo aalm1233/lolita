@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>广场同款与规格设计</title>
+<link rel="stylesheet" href="../2026-11-10-square-polish/artist/skin-palette.css">
+<style>
+body{font:16px system-ui;margin:24px;background:#eee7e3}main{display:flex;flex-wrap:wrap;gap:24px}.phone{height:auto;min-height:755px;max-width:100%}.phone:before{background-image:url('../2026-11-10-square-polish/artist/assets/bg-classic.webp')}
+header{padding:13px 16px;background:var(--soft);font:600 20px var(--heading);text-align:center}.photo{height:220px;object-fit:contain;width:100%;background:var(--surface)}article{flex:1;padding:14px 16px}h2{font:600 22px var(--heading);margin:14px 0 4px}small,legend{color:var(--muted)}fieldset{border:0;padding:0;margin:10px 0 0}legend{margin:0 0 4px}button{font:inherit;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:7px 10px;color:var(--ink);margin:4px}button[aria-pressed=true]{background:var(--soft);color:var(--accent);border-color:var(--accent)}footer{display:flex;padding:10px;background:var(--surface);gap:8px}footer button:last-child{background:var(--button);color:var(--on-button);flex:1;border-color:transparent}.batch{font-size:14px}.options{background:var(--surface);padding:12px}.options label{display:block;margin:6px 0 12px;font-weight:600}
+</style>
+<body><h1>广场商品详情和选多件</h1><p>七套皮肤浅暗效果。商品缩略图沿用布局示意图。</p><main id="samples"></main>
+<script>
+const skins=['sweet','gothic','chinese','classic','navy','country','victorian'], names=['甜美','哥特','中华','古典','海军','田园','维多利亚'];
+function buttons(values){return values.map((v,i)=>'<button aria-pressed="'+(i===0)+'">'+v+'</button>').join('')}
+function specs(lamp){return '<fieldset><legend>颜色</legend>'+buttons(lamp?['香槟色','红色','紫色','黑色','蓝色','浅粉色','孔雀绿']:['森林绿','酒红色'])+'</fieldset><fieldset><legend>'+(lamp?'套装尺码':'尺码')+'</legend>'+buttons(lamp?['S','M','L','XL']:['S','L'])+'</fieldset>'+(lamp?'<fieldset class="batch"><legend>尾款批次</legend>'+buttons(['第一批 · 27年3月','第二批 · 27年4月','第三批 · 27年5月','第四批 · 27年6月','第五批 · 27年7月','第六批 · 27年8月','第七批 · 27年9月','第八批 · 27年10月'])+'</fieldset>':'')}
+for(const [i,skin] of skins.entries())for(const mode of ['light','dark']){
+ const lamp=i%2===0, root=document.createElement('div');root.className='phone';root.dataset.skin=skin;root.dataset.mode=mode;
+ const title=lamp?'鱼骨胸衣':'国王猫猫巡游记 OP';
+ root.innerHTML='<header>'+names[i]+' · '+(mode==='light'?'浅色':'深色')+'</header>'+(lamp?'<img class="photo" src="../2026-11-10-square-polish/artist/assets/blouse.webp" alt="套装参考图示意"><article>'+buttons(['鱼骨胸衣','前短后长下裙'])+'<h2>'+title+'</h2><small>仅组合售卖</small>':'<article class="options"><h2>加入心愿</h2><label><input type="checkbox" checked> '+title+'</label><small>已选 1 件</small>')+specs(lamp)+'</article><footer>'+(lamp?'<button>选多件</button>':'')+'<button>加入心愿</button></footer>';
+ document.getElementById('samples').append(root);
+}
+</script></body></html>

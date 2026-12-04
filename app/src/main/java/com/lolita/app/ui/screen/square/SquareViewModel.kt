@@ -45,11 +45,25 @@ class SquareViewModel(private val repository:SquareRepository=AppModule.squareRe
         val c=catalog.value?:return emptyList();val e=c.events.firstOrNull{it.id==eventId.value}?:return emptyList()
         return SquareBrowse.parts(c,e)
     }
+    private var groupCache: Triple<SquareCatalog, SquareEvent, List<SquareDisplayGroup>>? = null
+
+    fun displayGroups(c: SquareCatalog, event: SquareEvent): List<SquareDisplayGroup> {
+        groupCache?.let { if (it.first === c && it.second === event) return it.third }
+        return SquarePresentation.groups(c, event).also { groupCache = Triple(c, event, it) }
+    }
+
+    private fun displayGroup(c: SquareCatalog, key: String): SquareDisplayGroup? {
+        val event = c.events.firstOrNull { it.id == eventId.value } ?: return null
+        return displayGroups(c, event).firstOrNull { group -> group.members.any { it.key == key } }
+    }
+
     private fun choices(json:String):List<SquareBrowseChoice> = runCatching { SquarePackage.gson.fromJson(json,Array<SquareBrowseChoice>::class.java).toList() }.getOrDefault(emptyList())
     fun currentBrowsePart():SquareBrowsePart?=browseParts().firstOrNull{it.key==browseKey.value}?:browseParts().firstOrNull()
     fun currentBrowseChoice():SquareBrowseChoice? {
         val c=catalog.value?:return null;val part=currentBrowsePart()?:return null
-        return choices(browseChoices.value).firstOrNull{it.key==part.key}?:SquareBrowseChoice(part.key,SquareBrowse.colors(c,part).firstOrNull().orEmpty())
+        val choice = choices(browseChoices.value).firstOrNull { it.key == part.key }
+            ?: SquareBrowseChoice(part.key, SquareBrowse.colors(c, part).firstOrNull().orEmpty())
+        return displayGroup(c, part.key)?.variantFor(choice)?.choice ?: choice
     }
     fun currentBrowseSelection():SquareBrowseSelection? {
         val c=catalog.value?:return null;val part=currentBrowsePart()?:return null;val choice=currentBrowseChoice()?:return null
@@ -58,9 +72,22 @@ class SquareViewModel(private val repository:SquareRepository=AppModule.squareRe
     fun selectBrowse(key:String){if(_busy.value!=null)return;saved["square.browseKey"]=key}
     fun selectBrowseColor(key: String, color: String) {
         if (_busy.value != null) return
-        selectBrowse(key)
-        chooseBrowse(color = color)
+        val variant = catalog.value?.let { displayGroup(it, key) }
+            ?.variants?.firstOrNull { it.choice.key == key && it.color == color }
+        if (variant != null) selectBrowseVariant(variant) else {
+            selectBrowse(key)
+            chooseBrowse(color = color)
+        }
     }
+
+    fun selectBrowseVariant(variant: SquareDisplayVariant) {
+        if (_busy.value != null) return
+        val choice = variant.choice
+        val savedChoices = choices(browseChoices.value).filterNot { it.key == choice.key } + choice
+        saved["square.browseChoices"] = SquarePackage.gson.toJson(savedChoices)
+        selectBrowse(choice.key)
+    }
+
     fun chooseBrowse(color:String?=null,size:String?=null){
         if(_busy.value!=null)return
         val c=catalog.value?:return;val part=currentBrowsePart()?:return;val old=currentBrowseChoice()?:return
@@ -77,9 +104,28 @@ class SquareViewModel(private val repository:SquareRepository=AppModule.squareRe
         val current = selectedWishes()
         val next = if (current.any { it.key == key }) current.filterNot { it.key == key }
         else current + SquareBrowseChoice(key, color)
-        saved["square.multiChoices"] = SquarePackage.gson.toJson(next)
-        if (next.size < 2) saved["square.multiGrouped"] = false
+        saveWishChoices(next)
     }
+
+    fun toggleVariantWish(group: SquareDisplayGroup, variant: SquareDisplayVariant) {
+        if (_busy.value != null) return
+        val current = selectedWishes()
+        val other = current.filterNot { selected -> group.members.any { it.key == selected.key } }
+        saveWishChoices(if (other.size < current.size) other else other + variant.choice)
+    }
+
+    fun changeVariantWish(key: String, variant: SquareDisplayVariant) {
+        if (_busy.value != null) return
+        val current = selectedWishes()
+        if (current.any { it.key != key && it.key == variant.choice.key }) return
+        saveWishChoices(current.map { if (it.key == key) variant.choice else it })
+    }
+
+    private fun saveWishChoices(selected: List<SquareBrowseChoice>) {
+        saved["square.multiChoices"] = SquarePackage.gson.toJson(selected)
+        if (selected.size < 2) saved["square.multiGrouped"] = false
+    }
+
     fun changeWish(key:String,color:String?=null,size:String?=null){if(_busy.value!=null)return
         val part=browseParts().firstOrNull{it.key==key}?:return;val c=catalog.value?:return
         saved["square.multiChoices"]=SquarePackage.gson.toJson(selectedWishes().map { choice->if(choice.key!=key)choice else {
@@ -89,7 +135,10 @@ class SquareViewModel(private val repository:SquareRepository=AppModule.squareRe
     fun groupWishes(value:Boolean){if(_busy.value==null)saved["square.multiGrouped"]=value && selectedWishes().size>1}
     private fun wishRequest(multiple:Boolean):SquareWishRequest {
         val c=catalog.value?:error("请先导入广场资料包");val e=c.events.single{it.id==eventId.value}
-        return SquareBrowse.request(c,e,if(multiple)selectedWishes()else listOfNotNull(currentBrowseChoice()),multiple && multiGrouped.value)
+        val selected = if (multiple) selectedWishes().map { choice ->
+            displayGroup(c, choice.key)?.variantFor(choice)?.choice ?: choice
+        } else listOfNotNull(currentBrowseChoice())
+        return SquareBrowse.request(c, e, selected, multiple && multiGrouped.value)
     }
     fun currentWishMatch():SquareWishMatch = runCatching { SquareWishPlans.match(SquareWishPlans.build(catalog.value!!,wishRequest(false)).single(),wardrobe.value) }.getOrDefault(SquareWishMatch())
     fun saveWishes(multiple:Boolean=false,confirmRelated:Boolean=false){

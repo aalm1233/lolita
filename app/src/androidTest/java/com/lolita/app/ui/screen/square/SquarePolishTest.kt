@@ -543,6 +543,93 @@ class SquarePolishTest {
         assertEquals(setOf("生成色", "绀色"), io { db.itemDao().getAllItemsList() }.flatMap { it.colors }.toSet())
     }
 
+    @Test fun lanternSelectsExactBatchAndSizeAcrossDetailAndMultiWish() {
+        val c = imported(fixtureName = "square-variant-specs")
+        val event = c.events.single { it.id == "caramelantike-dengying-2026-12-preview" }
+        val groups = SquarePresentation.groups(c, event)
+        assertEquals(setOf("鱼骨胸衣", "前短后长下裙"), groups.map { it.label }.toSet())
+        assertTrue(groups.all { it.variants.size == 224 })
+        val skirt = groups.single { it.label == "前短后长下裙" }
+        val chest = groups.single { it.label == "鱼骨胸衣" }
+        show()
+        open(event.id)
+        compose.runOnIdle { model!!.selectBrowse(skirt.key) }
+        scroll("square-size:M")
+        val before = model!!.currentBrowseSelection()!!.selectedSkuKey
+        compose.onNodeWithTag("square-size:M").performClick()
+        val medium = model!!.currentBrowseSelection()!!.selectedSkuKey
+        assertNotNull(before)
+        assertNotNull(medium)
+        assertNotEquals(before, medium)
+        val latest = "第八批 · 27年10月"
+        scroll("square-batch:$latest")
+        compose.onNodeWithTag("square-batch:$latest").performClick()
+        val exact = model!!.currentBrowseSelection()!!.selectedSkuKey
+        assertNotEquals(medium, exact)
+        val variant = skirt.variantFor(model!!.currentBrowseChoice()!!)!!
+        assertEquals("M", variant.size)
+        assertEquals(latest, variant.batch)
+        assertEquals(exact, model!!.currentBrowseSelection()!!.rows.single().second.key)
+        assertTrue(model!!.currentBrowseSelection()!!.onlyInCombination)
+        assertTrue(model!!.currentBrowseSelection()!!.photos.isEmpty())
+        screenshot("variants-lantern-exact")
+
+        compose.onNodeWithText("选多件").performClick()
+        val list = compose.onNodeWithTag("square-wish-options")
+        val tag = "square-wish-group-${chest.key}"
+        list.performScrollToNode(hasTestTag(tag))
+        compose.onNodeWithTag(tag).performClick()
+        assertEquals(2, model!!.selectedWishes().size)
+        val sizeTag = "square-wish-size:L"
+        list.performScrollToNode(hasTestTag(sizeTag))
+        compose.onNodeWithTag(sizeTag).performClick()
+        val selectedSkirt = model!!.selectedWishes().single { w -> skirt.members.any { it.key == w.key } }
+        assertEquals("L", skirt.variantFor(selectedSkirt)!!.size)
+        val editedSku = SquareBrowse.select(c, skirt.members.single { it.key == selectedSkirt.key }, selectedSkirt).selectedSkuKey
+        assertNotEquals(exact, editedSku)
+
+        for (type in SkinType.entries) for (night in listOf(false, true)) {
+            compose.runOnIdle { skin.value = type; dark.value = night }
+            compose.onNodeWithTag("square-save-wishes").assertIsDisplayed()
+            screenshot("variants-${type.name.lowercase()}-${if(night) "dark" else "light"}")
+        }
+        compose.onNodeWithTag("square-save-wishes").performClick()
+        compose.waitUntil(25000) { io { db.itemDao().getItemCount() } == 2 && model!!.busy.value == null }
+        val origins = io { db.orderImportDao().sources() }.flatMap {
+            SquareWishSnapshot.decode(it.snapshotJson, it.imagePaths.size).members
+        }
+        val saved = origins.single { it.partKey == skirt.members.first().partKey }
+        assertEquals(editedSku, saved.origins.single().selectedSkuKey)
+        assertEquals(editedSku, saved.origins.single().candidates.single().key)
+        assertTrue(saved.photos.isEmpty())
+    }
+
+    @Test fun auditedGarmentsKeepDifferentCutsAndShowOnlyAvailableSizes() {
+        val c = imported(fixtureName = "square-variant-specs")
+        val velvet = c.events.single { it.id == "liujin-4-spot" }
+        val skirtGroups = SquarePresentation.groups(c, velvet).filter { it.members.any { m -> m.partKey in setOf("p8", "p9") } }
+        assertEquals(2, skirtGroups.size)
+        val clearance = c.events.single { it.id == "nyanya-2026-clearance-4-6-9" }
+        val dress = SquarePresentation.groups(c, clearance).single { it.label == "国王猫猫巡游记 OP" }
+        assertEquals(setOf("森林绿" to "S", "森林绿" to "L", "酒红色" to "M"),
+            dress.variants.map { it.color to it.size }.toSet())
+        show()
+        open(clearance.id)
+        compose.runOnIdle { model!!.selectBrowse(dress.key) }
+        scroll("square-color:酒红色")
+        compose.onNodeWithTag("square-color:酒红色").performClick()
+        scroll("square-size:M")
+        compose.onNodeWithTag("square-size:M").assertIsSelected()
+        compose.onNodeWithTag("square-size:S").assertDoesNotExist()
+        assertEquals("6100051736642", model!!.currentBrowseSelection()!!.rows.single().second.id)
+        scroll("square-color:森林绿")
+        compose.onNodeWithTag("square-color:森林绿").performClick()
+        scroll("square-size:L")
+        compose.onNodeWithTag("square-size:L").performClick()
+        assertEquals("6100051736643", model!!.currentBrowseSelection()!!.rows.single().second.id)
+        screenshot("variants-nyanya-sizes")
+    }
+
     @Test fun accessoryFilterCardAndDetailAgreeAndClearKeepsShopAndSearch() {
         val c = imported(); show(); val e = c.events.single { it.id == "jixiangtian-2025-repeat-drop" }
         compose.runOnIdle { model!!.set("shop", e.shopId); model!!.set("kind", SquareEventPresentation.kind(e)); model!!.set("form", "小物"); model!!.set("query", "吉祥天") }

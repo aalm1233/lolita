@@ -22,6 +22,8 @@
 
 ## 项目事实
 
+- 2.79.6／177 广场修复「鎏金岁月」长短裙误归、「灯影」套装按两部件展示，支持色码及尾款批次选择，补齐全量核对的 48 组款式。选中的原始 SKU 与来源身份保留，Room34／备份16和广场公开协议不变。见 [广场款式与规格](docs/plans/2026-12-04-square-variant-specs.md)。
+
 - 2.79.5／176 按确认图稿重排衣橱物品详情。主图、价格、尺码／颜色／风格／类型和配套小物优先。原字段和入口按图稿整理，金额继续使用显示设置与账本数据，Room34／备份16。前置稿和七皮肤浅暗设计见 [衣橱物品详情](docs/plans/2026-12-04-wardrobe-item-detail.md)。 24 项定向设备方法、原签名覆盖、双渠道同 APK 和实际检查更新通过，回执见 `docs/wardrobe-item-detail-release-2.79.5-verification.json`。
 
 - 2.79.4／175 广场登记前识别同款不同色。商品详情和「选多件」复用单品分组，在同链接、原始规格明确的条件下兼容商家将颜色写入名称或款色码组合。颜色仍指向各自原始 SKU、图片与来源，独立版型、材质和套装保持独立。原 Room、备份、广场协议保持。见[同款颜色识别](docs/plans/2026-12-04-square-color-variants.md)。
@@ -434,7 +436,7 @@ bash run_device_test.sh            # 运行 UI 自动化测试套件
 
 ## 版本号
 
-- 刷新版本号：`versionCode + 1`，`versionName` 顺延（当前 versionCode=176, versionName="2.79.5"）。
+- 刷新版本号：`versionCode + 1`，`versionName` 顺延（当前 versionCode=177, versionName="2.79.6"）。
 - 新功能升 minor，常规修复升 patch，大改/不兼容升 major。
 
 ## 提交、推送与发布

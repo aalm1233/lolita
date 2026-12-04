@@ -34,12 +34,13 @@ object SquareWishPlans {
                     SquareWishOrigin(product.id, com.lolita.app.domain.model.OrderImportSource.publicUrl(product.url) ?: error("来源链接无法识别，请重新获取公开商品资料"), product.capturedAt, product.pricePhase, product.priceType, candidates,
                         s.selectedSkuKey?.takeIf { key -> candidates.any { it.key == key } }, quotes.singleOrNull(), independent.isNotEmpty())
                 }
-                SquareWishMember(s.part.key, s.part.partKey, s.part.name, s.choice.color, s.choice.size, s.part.category,
+                val identity = s.choice.skuKey?.let { squareDigest("${s.part.key}:$it") } ?: s.part.key
+                SquareWishMember(identity, s.part.partKey, s.part.name, s.choice.color, s.choice.size, s.part.category,
                     refs(s.photos), refs(s.documents), refs(s.seriesPhotos.take(1)), s.materials.map { it.facts }.filter { it.isNotBlank() }.distinct(), origins, s.materials.firstNotNullOfOrNull { it.sizeTable })
             }
             val snapshot = SquareWishSnapshot(shopId = shop.id, shopName = shop.name, eventId = e.id, designId = e.designId, batchId = e.batchId, title = e.title, grouped = request.grouped, members = members)
             val legacy = members.flatMap { it.origins }.flatMap { it.candidates }.map { it.legacyToken }.toMutableSet()
-            if (!request.grouped && selected.single().rows.any { it.second.parts.size == 1 }) {
+            if (!request.grouped && selected.single().choice.skuKey == null && selected.single().rows.any { it.second.parts.size == 1 }) {
                 val selection = selected.single()
                 val linked = selection.rows.map { it.first.id }.toMutableSet()
                 val products = c.products.filter { it.id in e.productIds }

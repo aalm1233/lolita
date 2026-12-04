@@ -8,7 +8,9 @@ data class SquareBrowsePart(
     val key: String, val partKey: String, val name: String, val category: String?,
     val accessory: Boolean, val rows: List<SquareBrowseRow>
 )
-data class SquareBrowseChoice(val key: String, val color: String = "", val size: String = "")
+data class SquareBrowseChoice(
+    val key: String, val color: String = "", val size: String = "", val skuKey: String? = null
+)
 data class SquareBrowseSelection(
     val part: SquareBrowsePart, val choice: SquareBrowseChoice,
     val rows: List<Pair<SquareProduct, SquareSku>>, val photos: List<String>,
@@ -66,7 +68,8 @@ object SquareBrowse {
     fun select(c: SquareCatalog, part: SquareBrowsePart, choice: SquareBrowseChoice): SquareBrowseSelection {
         require(part.key == choice.key) { "所选物品已改变，请重新选择" }
         val rows = rows(c, part).filter { (_, s) -> val p = s.parts.single { it.key == part.partKey }
-            (choice.color.isEmpty() || p.color == choice.color) && (choice.size.isEmpty() || p.size == choice.size) }
+            (choice.color.isEmpty() || p.color == choice.color) && (choice.size.isEmpty() || p.size == choice.size) &&
+                (choice.skuKey == null || s.key == choice.skuKey) }
         require(rows.isNotEmpty()) { "所选颜色和尺码不对应同一规格，请重新选择" }
         val independent = rows.filter { it.second.parts.size == 1 }
         val preferred = independent.filter { it.first.pricePhase == "FULL" }.ifEmpty { independent.filter { it.first.pricePhase != "PLACEHOLDER" }.ifEmpty { independent } }
@@ -81,7 +84,9 @@ object SquareBrowse {
             products.flatMap { it.images.filter { image -> image.role == "main" }.sortedBy { image -> image.order }.map { image -> image.path } }.distinct(),
             independent.isEmpty() || independent.all { it.second.notSoldAlone },
             quotes.singleOrNull()?.takeIf { phase != null }, preferred.map { it.first.priceType }.distinct().singleOrNull(), phase,
-            preferred.singleOrNull()?.takeIf { choice.size.isNotEmpty() && (choice.color.isNotEmpty() || colors(c, part).isEmpty()) }?.second?.key)
+            choice.skuKey ?: preferred.ifEmpty { rows }.singleOrNull()?.takeIf {
+                choice.size.isNotEmpty() && (choice.color.isNotEmpty() || colors(c, part).isEmpty())
+            }?.second?.key)
     }
 
     fun request(c: SquareCatalog, e: SquareEvent, choices: List<SquareBrowseChoice>, grouped: Boolean): SquareWishRequest {

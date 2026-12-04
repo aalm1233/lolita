@@ -30,7 +30,7 @@ internal fun SquareBrowseDetail(c: SquareCatalog, e: SquareEvent, vm: SquareView
     val key by vm.browseKey.collectAsState(); val choices by vm.browseChoices.collectAsState()
     val selection = remember(c, e, key, choices) { vm.currentBrowseSelection() } ?: return
     val part = selection.part; val choice = selection.choice
-    val groups = remember(c, e) { SquarePresentation.groups(c, e) }
+    val groups = remember(c, e) { vm.displayGroups(c, e) }
     val group = groups.first { g -> g.members.any { it.key == part.key } }
     var viewer by remember { mutableStateOf<Pair<List<String>, Int>?>(null) }
     val state = rememberLazyListState(); ObserveSkinScroll(state)
@@ -39,16 +39,19 @@ internal fun SquareBrowseDetail(c: SquareCatalog, e: SquareEvent, vm: SquareView
     LazyColumn(Modifier.fillMaxSize().testTag("square-product"), state = state,
         contentPadding = PaddingValues(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item(key = "hero") {
-            key(part.key, choice.color) {
-                val reference = selection.photos.isEmpty() && selection.seriesPhotos.isNotEmpty()
-                val hero = selection.photos.ifEmpty { selection.seriesPhotos }
+            key(part.key, choice) {
+                val bundlePhotos = if (group.variants.any { it.batch.isNotEmpty() } && selection.onlyInCombination) {
+                    selection.rows.flatMap { it.second.photoPaths.orEmpty() }.distinct()
+                } else emptyList()
+                val hero = selection.photos.ifEmpty { bundlePhotos.ifEmpty { selection.seriesPhotos } }
+                val reference = selection.photos.isEmpty() && hero.isNotEmpty()
                 Column {
                     ImageFrame(Modifier.fillMaxWidth().height(if(hero.isEmpty())96.dp else height).testTag("square-product-images")) {
                         if (hero.isNotEmpty()) Box(Modifier.fillMaxSize()) {
                             ImageGalleryPager(hero.map(vm::image), { view(hero, it) }, Modifier.fillMaxSize(), part.name, contentScale = ContentScale.Fit)
                             if (reference) Surface(Modifier.align(Alignment.TopStart).padding(8.dp).testTag("square-series-reference"),
                                 color = MaterialTheme.colorScheme.surface, shape = com.lolita.app.ui.theme.LolitaSkin.current.cardShape) {
-                                Text("系列参考图", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+                                Text(if (bundlePhotos.isNotEmpty()) "套装参考图" else "系列参考图", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
                             }
                         }
                         else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -78,18 +81,30 @@ internal fun SquareBrowseDetail(c: SquareCatalog, e: SquareEvent, vm: SquareView
                 if (showAmounts) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(if (selection.onlyInCombination) "组合报价见说明" else if (selection.quote != null) squarePrice(selection.quote) else "报价未确认", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
-                        Text(SquarePresentation.phase(selection.phase), style = MaterialTheme.typography.bodySmall)
+                        val phase = selection.phase ?: selection.rows.map { it.first.pricePhase }.distinct().singleOrNull()
+                        val plannedDeposit = phase == "DEPOSIT" && e.state.orEmpty().contains("预热")
+                        Text(if (plannedDeposit) "计划定金" else SquarePresentation.phase(phase), style = MaterialTheme.typography.bodySmall)
                         selection.priceType?.let { InfoTip("报价说明", it) }
                     }
                 }
                 if (selection.onlyInCombination) Text("仅组合售卖", style = MaterialTheme.typography.bodySmall)
-                val colors = group.members.flatMap { SquareBrowse.colors(c, it) }.distinct()
-                SquareSpecChoices("颜色", colors, if (group.members.size > 1) choice.color.ifEmpty { SquareBrowse.colors(c, part).first() } else choice.color, { color ->
-                    val member = group.members.firstOrNull { color in SquareBrowse.colors(c, it) } ?: part
-                    vm.selectBrowseColor(member.key, color)
-                }, "square-color", allowUnset = group.members.size == 1)
-                SquareSpecChoices("尺码", SquareBrowse.sizes(c, part, choice.color), choice.size, { vm.chooseBrowse(size = it) }, "square-size",
-                    action = if (selection.documents.isNotEmpty()) ({ TextButton(onClick = { view(selection.documents) }) { Text(if(selection.materials.any { it.sizeTable != null }) "尺码表" else "资料图") } }) else null)
+                val documents: (@Composable () -> Unit)? = if (selection.documents.isNotEmpty()) ({
+                    TextButton(onClick = { view(selection.documents) }) {
+                        Text(if (selection.materials.any { it.sizeTable != null }) "尺码表" else "资料图")
+                    }
+                }) else null
+                val variant = group.variantFor(choice)
+                if (variant != null) {
+                    SquareVariantSpecs(group, variant, vm::selectBrowseVariant, "square", documents)
+                } else {
+                    val colors = group.members.flatMap { SquareBrowse.colors(c, it) }.distinct()
+                    SquareSpecChoices("颜色", colors, if (group.members.size > 1) choice.color.ifEmpty { SquareBrowse.colors(c, part).first() } else choice.color, { color ->
+                        val member = group.members.firstOrNull { color in SquareBrowse.colors(c, it) } ?: part
+                        vm.selectBrowseColor(member.key, color)
+                    }, "square-color", allowUnset = group.members.size == 1)
+                    SquareSpecChoices("尺码", SquareBrowse.sizes(c, part, choice.color), choice.size,
+                        { vm.chooseBrowse(size = it) }, "square-size", action = documents)
+                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                     InfoTip("快照信息", "价格与库存为采集快照。\n${e.captured?.takeIf(String::isNotBlank) ?: c.capturedAt}")
                     SquareTaobaoButton(selection.rows.map { it.first }.distinctBy { it.id }, snackbar, compact = true)
@@ -104,7 +119,7 @@ internal fun SquareBrowseDetail(c: SquareCatalog, e: SquareEvent, vm: SquareView
                     row {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text("内容", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(end = 12.dp))
-                            Text(part.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                            Text(if (group.variants.isNotEmpty()) group.label else part.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                             if (selection.onlyInCombination) InfoTip("购买内容", "当前收藏的是本部件；商家仅提供组合售卖。组合报价不作为本件全款。")
                         }
                         selection.materials.firstNotNullOfOrNull { it.sizeTable }?.let { SquareSizeTableView(it) }
@@ -171,6 +186,38 @@ internal fun SquareSpecChoices(label: String, options: List<String>, selected: S
                 FilterChip(selected == value, { onSelect(value) }, modifier = Modifier.testTag("$tag:$value"), label = { Text(value.ifEmpty { unsetLabel }) })
             }
         }
+    }
+}
+
+@Composable
+internal fun SquareVariantSpecs(
+    group: SquareDisplayGroup, current: SquareDisplayVariant, onSelect: (SquareDisplayVariant) -> Unit,
+    tag: String, documents: (@Composable () -> Unit)? = null
+) {
+    val options = group.variants
+    val colors = options.map { it.color }.distinct()
+    val colored = options.filter { it.color == current.color }
+    val sizes = colored.map { it.size }.filter(String::isNotEmpty).distinct()
+    if (colors.any(String::isNotEmpty)) {
+        SquareSpecChoices("颜色", colors.filter(String::isNotEmpty), current.color, { color ->
+            val available = options.filter { it.color == color }
+            val best = available.maxBy { variant ->
+                (if (variant.size == current.size) 2 else 0) + (if (variant.batch == current.batch) 1 else 0)
+            }
+            onSelect(best)
+        }, "$tag-color", allowUnset = false)
+    }
+    val hasBatch = options.any { it.batch.isNotEmpty() }
+    if (sizes.isNotEmpty()) {
+        SquareSpecChoices(if (hasBatch) "套装尺码" else "尺码", sizes, current.size, { size ->
+            val available = colored.filter { it.size == size }
+            onSelect(available.firstOrNull { it.batch == current.batch } ?: available.first())
+        }, "$tag-size", action = documents, allowUnset = false)
+    }
+    if (hasBatch) {
+        val sized = colored.filter { it.size == current.size }
+        SquareSpecChoices("尾款批次", sized.map { it.batch }.distinct(), current.batch,
+            { batch -> onSelect(sized.first { it.batch == batch }) }, "$tag-batch", allowUnset = false)
     }
 }
 

@@ -2,6 +2,7 @@
   position: sticky; top: 0; z-index: 2; background: var(--bg);
   padding: 4px 0 8px;
   --toolbar-touch-height: 48px;
+  --feed-action-outline-size: 38px;
 }
 .search-tools, .feed-controls { display: flex; align-items: center; }
 .search-tools { gap: 8px; }
@@ -27,8 +28,9 @@
 .feed-controls { gap: 8px; margin-top: 2px; }
 .categories { display: flex; flex: 1; min-width: 0; }
 .category {
+  display: flex; align-items: center; justify-content: center;
   flex: 1; min-width: 48px; min-height: var(--toolbar-touch-height);
-  padding: 6px 0; font-size: 15px; color: var(--muted);
+  padding: 0; font-size: 15px; color: var(--muted);
 }
 .category-label { position: relative; white-space: nowrap; }
 .category.active { color: var(--accent); font-weight: 700; }
@@ -37,10 +39,12 @@
   height: 2px; border-radius: 2px; background: var(--accent);
 }
 .feed-actions { display: flex; align-items: center; gap: 4px; flex: none; }
-.layout-outline { padding: 0; width: 33px; }
-.layout-glyph { display: flex; gap: 2px; width: 16px; height: 16px; }
+.feed-actions .tool-outline { box-sizing: border-box; min-height: var(--feed-action-outline-size); }
+.filter-action .tool-outline { min-width: 52px; }
+.layout-outline { padding: 0; width: var(--feed-action-outline-size); }
+.layout-glyph { display: flex; gap: 2px; width: 18px; height: 18px; }
 .layout-column { display: flex; flex-direction: column; gap: 2px; flex: 1; }
-.layout-cell { flex: 1; border: 1px solid currentColor; border-radius: 1px; }
+.layout-cell { flex: 1; border: 1.5px solid currentColor; border-radius: 1px; }
 .layout-waterfall .layout-column:first-child .layout-cell:first-child,
 .layout-waterfall .layout-column:last-child .layout-cell:last-child { flex: 2; }
 .narrow .feed-controls { flex-wrap: wrap; row-gap: 0; }

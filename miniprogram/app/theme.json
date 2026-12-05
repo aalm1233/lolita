@@ -1,0 +1,4 @@
+{
+  "light": {"background": "#fbf4ef", "navigationText": "black", "backgroundText": "dark"},
+  "dark": {"background": "#251b22", "navigationText": "white", "backgroundText": "light"}
+}

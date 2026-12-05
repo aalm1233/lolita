@@ -1,0 +1,12 @@
+{
+  "description": "Lolita 广场",
+  "projectname": "lolita-square",
+  "appid": "touristappid",
+  "compileType": "miniprogram",
+  "miniprogramRoot": "app/",
+  "setting": {
+    "urlCheck": true,
+    "es6": true,
+    "minified": true
+  }
+}

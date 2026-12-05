@@ -24,6 +24,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'skills/taobao-shop-updates/scripts'))
 from square_package import baseline, image_meta, encoded, require
+from browse_api import event_details, feed, share_image
 
 DEFAULT_DATA = Path.home() / 'Library/Application Support/LolitaSquare'
 ASSET = re.compile(r'images/([a-f0-9]{64})\.(jpg|jpeg|png|webp)')
@@ -192,6 +193,14 @@ def handler(data):
                     if u.path == '/v1/health':
                         require(not query, 'invalid query')
                         return self.json(200, dict(format='lolita.square.api', schemaVersion=1, serverId=server_id))
+                    if u.path == '/v1/square/feed':
+                        require(not query, 'invalid query')
+                        return self.json(200, feed(db))
+                    event = re.fullmatch(r'/v1/square/events/([A-Za-z0-9_-]{1,100})', u.path)
+                    if event:
+                        require(not query, 'invalid query')
+                        detail = event_details(db, event[1])
+                        return self.json(200, detail) if detail else self.json(404, dict(error='not_found'))
                     if u.path == '/v1/square/changes':
                         require(set(query) <= {'after','limit'}, 'invalid query')
                         after, limit = integer('after', 0), integer('limit', 10)
@@ -217,14 +226,26 @@ def handler(data):
                         return self.json(200, json.loads(row[0])) if row else self.json(404, dict(error='not_found'))
                     image = re.fullmatch(r'/v1/images/([a-f0-9]{64})\.(jpg|jpeg|png|webp)', u.path)
                     if image:
-                        require(set(query) <= {'variant'} and query.get('variant', ['original']) in (['original'], ['thumbnail']), 'invalid image variant')
+                        variant = query.get('variant', ['original'])
+                        require(set(query) <= {'variant'} and variant in (['original'], ['thumbnail'], ['share']), 'invalid image variant')
                         path = f'images/{image[1]}.{image[2]}'
                         row = db.execute('SELECT json,thumbnail_json FROM assets WHERE path=?', (path,)).fetchone()
                         if not row: return self.json(404, dict(error='not_found'))
-                        thumbnail = query.get('variant') == ['thumbnail']
+                        thumbnail = variant != ['original']
                         meta = json.loads(row['thumbnail_json' if thumbnail else 'json'])
                         file = Path(data) / 'thumbnails' / (image[1]+'.webp') if thumbnail else blob(data, path)
                         require(file.is_file() and not file.is_symlink(), 'missing asset')
+                        if variant == ['share']:
+                            content = share_image(file)
+                            self.send_response(200)
+                            self.send_header('Content-Type', 'image/jpeg')
+                            self.send_header('Content-Length', str(len(content)))
+                            self.send_header('X-Content-SHA256', hashlib.sha256(content).hexdigest())
+                            self.send_header('Cache-Control', 'public, max-age=86400')
+                            self.end_headers()
+                            if self.command != 'HEAD':
+                                self.wfile.write(content)
+                            return
                         self.send_response(200); self.send_header('Content-Type', 'image/webp' if thumbnail else 'image/'+('jpeg' if image[2] in ('jpg','jpeg') else image[2]))
                         self.send_header('Content-Length', str(meta['bytes'])); self.send_header('X-Content-SHA256', meta['sha256'])
                         self.send_header('Cache-Control', 'public, max-age=86400'); self.end_headers()

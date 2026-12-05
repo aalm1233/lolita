@@ -1,0 +1,65 @@
+page {
+  --bg: #fbf4ef;
+  --surface: #fff9f6;
+  --text: #30242a;
+  --muted: #654c57;
+  --accent: #772e47;
+  --on-accent: #fff8fa;
+  --tint: #f3e0e5;
+  --border: #dfc6cc;
+  --image: #f0e7e6;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, "PingFang SC", sans-serif;
+  font-size: 16px;
+}
+@media (prefers-color-scheme: dark) {
+  page {
+    --bg: #251b22;
+    --surface: #31242d;
+    --text: #faedf2;
+    --muted: #dfc3cf;
+    --accent: #ffb3cd;
+    --on-accent: #34202a;
+    --tint: #49313f;
+    --border: #6f4f60;
+    --image: #3a2d35;
+  }
+}
+view, button, scroll-view, input, image { box-sizing: border-box; }
+button {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1.35;
+  border-radius: 0;
+}
+button::after { border: 0; }
+button.button-hover { opacity: .75; }
+.page { padding: 0 14px calc(18px + env(safe-area-inset-bottom)); }
+.heading-row, .tools-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.page-title { font: 700 29px "Songti SC", "Noto Serif CJK SC", serif; color: var(--accent); }
+.section-title { font-size: 19px; font-weight: 700; }
+.section-label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+.button {
+  display: inline-flex;
+  align-items: center; justify-content: center;
+  min-height: 44px; padding: 7px 13px;
+  border-radius: 12px; border: 1px solid var(--accent);
+  white-space: normal; font-size: 15px;
+}
+.button.subtle { color: var(--accent); background: var(--surface); border-color: var(--border); }
+.button.primary { color: var(--on-accent); background: var(--accent); }
+.chip {
+  display: inline-flex; justify-content: center; align-items: center;
+  min-height: 44px; padding: 6px 11px;
+  border: 1px solid var(--border); border-radius: 10px; color: var(--text);
+}
+.picked { color: var(--accent); background: var(--tint); border-color: var(--accent); font-weight: 600; }
+.chips { display: flex; gap: 7px; flex-wrap: wrap; }
+.muted { color: var(--muted); }
+.empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 36px 16px; color: var(--muted); text-align: center; }
+.notice { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px; margin: 8px 0; background: var(--tint); border-radius: 10px; }

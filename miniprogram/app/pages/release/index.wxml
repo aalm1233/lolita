@@ -1,0 +1,5 @@
+<web-view wx:if="{{url && !failed}}" src="{{url}}" binderror="showFailure" />
+<view wx:else class="page empty">
+  <text>发布页暂时无法打开</text>
+  <button class="button subtle" bindtap="backToDownload">返回下载说明</button>
+</view>

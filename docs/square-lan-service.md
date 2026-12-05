@@ -38,11 +38,14 @@ HTTP只接受私有IPv4、回环地址与localhost；其他地址使用HTTPS。�
 |---|---|
 | `/v1/health` | 协议和数据库稳定serverId |
 | `/v1/square/changes?after=0&limit=10` | 递增seq、提交时商品关联快照、cursor与hasMore |
+| `/v1/square/feed` | 小程序轻量公开索引，含店铺、动态、商品封面及去重的筛选规格 |
+| `/v1/square/events/{id}` | 当前销售动态、店铺名称和可阅读的商品选项 |
 | `/v1/shops?after=&limit=30` | 店铺分页；after为上一页最后ID |
 | `/v1/events?after=&limit=30` | 动态分页 |
 | `/v1/products/{id}` | 完整规格/部件/参数/资料与售卖状态 |
 | `/v1/images/{sha}.{ext}?variant=thumbnail` | 缩略图，X-Content-SHA256 |
 | `/v1/images/{sha}.{ext}?variant=original` | 原字节图片，摘要与资料清单一致 |
+| `/v1/images/{sha}.{ext}?variant=share` | 从现有缩略图生成 750×600 JPEG，保留完整画幅，头部摘要对应 JPEG 字节 |
 
 其他路径404；写方法405；错误只含固定业务错误码，不返回路径、SQL或异常链。API无私人数据写入口。App在本地应用每页更新成功后才保存游标，目录SHA不匹配则从0重放；不会把部分失败当作同步成功。
 

@@ -108,6 +108,20 @@ class LanServiceTest(unittest.TestCase):
             self.assertEqual([], get('/v1/square/changes?after=2')['changes'])
             self.assertEqual('更新', get('/v1/products/p')['title'])
             self.assertEqual('shop', get('/v1/shops')['items'][0]['id'])
+            feed = get('/v1/square/feed')
+            self.assertEqual(['p'], feed['events'][0]['productIds'])
+            self.assertEqual('更新', feed['products'][0]['title'])
+            self.assertEqual(self.path, feed['products'][0]['cover'])
+            self.assertNotIn('skus', feed['products'][0])
+            event = get('/v1/square/events/event')
+            self.assertEqual('测试店', event['shopName'])
+            self.assertEqual([{'id': 'p', 'title': '更新'}], event['productOptions'])
+            archived = copy.deepcopy(updated)
+            archived['products'][0].update(revision=3, listing=dict(status='OFF_SALE',
+                source='下架公开证据', observedAt='2026-11-07T10:00:00+08:00'))
+            self.ingest(archived)
+            self.assertEqual([], get('/v1/square/feed')['products'])
+            self.assertEqual([], get('/v1/square/events/event')['productOptions'])
             for path in ('/', '/square.sqlite3', '/blobs/', '/v1/images/../../secret', '/v1/admin'):
                 with self.assertRaises(HTTPError) as error: get(path)
                 self.assertEqual(404, error.exception.code)
@@ -121,6 +135,12 @@ class LanServiceTest(unittest.TestCase):
                     content = response.read()
                     self.assertEqual(response.headers['X-Content-SHA256'], hashlib.sha256(content).hexdigest())
             with urlopen(base+'/v1/'+self.path) as response: self.assertEqual(self.image, response.read())
+            with urlopen(base+'/v1/'+self.path+'?variant=share') as response:
+                content = response.read()
+                self.assertEqual('image/jpeg', response.headers['Content-Type'])
+                self.assertEqual(response.headers['X-Content-SHA256'], hashlib.sha256(content).hexdigest())
+                with Image.open(io.BytesIO(content)) as image:
+                    self.assertEqual((750, 600), image.size)
         finally:
             self.httpd.shutdown(); self.httpd.server_close(); thread.join(3)
 

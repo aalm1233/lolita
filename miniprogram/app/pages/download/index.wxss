@@ -1,0 +1,11 @@
+.download-page { display: flex; align-items: center; flex-direction: column; gap: 12px; padding-top: min(12vh, 86px); text-align: center; }
+.brand {
+  display: grid; place-items: center; width: 94px; height: 94px;
+  border: 1px solid var(--accent); outline: 1px solid var(--border); outline-offset: 5px;
+  margin: 8px 0 12px; border-radius: 54% 54% 43% 43%; background: var(--tint);
+  color: var(--accent); font: italic 700 45px Georgia, serif;
+}
+.edition { color: var(--muted); }
+.release-button { margin-top: 10px; }
+.release-panel { width: min(100%, 340px); padding: 13px; margin-top: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.release-link { display: block; color: var(--accent); font-size: 14px; overflow-wrap: anywhere; }

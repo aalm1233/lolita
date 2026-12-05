@@ -1,0 +1,14 @@
+{
+  "pages": ["pages/square/index", "pages/product/index", "pages/download/index", "pages/release/index"],
+  "darkmode": true,
+  "themeLocation": "theme.json",
+  "window": {
+    "navigationBarTitleText": "Lolita 广场",
+    "navigationBarBackgroundColor": "@background",
+    "navigationBarTextStyle": "@navigationText",
+    "backgroundColor": "@background",
+    "backgroundTextStyle": "@backgroundText",
+    "enablePullDownRefresh": false
+  },
+  "sitemapLocation": "sitemap.json"
+}

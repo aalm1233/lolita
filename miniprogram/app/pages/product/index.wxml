@@ -1,0 +1,65 @@
+<view class="page detail-page">
+  <view wx:if="{{state === 'loading'}}" class="empty" role="status">正在加载商品…</view>
+  <view wx:elif="{{state !== 'ready'}}" class="empty">
+    <text>{{state === 'unavailable' ? '商品暂不可查看' : '商品暂时无法加载'}}</text>
+    <button wx:if="{{state === 'retry'}}" class="button primary" bindtap="loadProduct">重试</button>
+    <button class="button subtle" bindtap="backToSquare">返回广场</button>
+  </view>
+  <block wx:else>
+    <button wx:if="{{view.pictures.length}}" class="hero" bindtap="openImage" data-url="{{view.pictures[imageIndex].original}}" aria-label="查看商品原图">
+      <image wx:if="{{!badHero}}" class="hero-photo" src="{{view.pictures[imageIndex].thumb}}" mode="aspectFit" binderror="heroError" data-path="{{view.pictures[imageIndex].path}}" />
+      <view wx:else class="hero-photo photo-error">点击查看原图</view>
+    </button>
+    <view wx:else class="hero no-photo">暂无商品图片</view>
+    <scroll-view wx:if="{{view.pictures.length > 1}}" scroll-x class="thumb-strip">
+      <view class="thumb-row">
+        <button wx:for="{{view.pictures}}" wx:key="path" class="thumb {{imageIndex === index ? 'selected' : ''}}" data-index="{{index}}" bindtap="chooseImage" aria-label="商品图片 {{index + 1}}" aria-pressed="{{imageIndex === index}}">
+          <image src="{{item.thumb}}" mode="aspectFit" lazy-load />
+        </button>
+      </view>
+    </scroll-view>
+    <view class="intro">
+      <text wx:if="{{shop}}" class="shop">{{shop}}</text>
+      <text class="item-title">{{view.name}}</text>
+      <text wx:if="{{view.series !== view.name}}" class="muted series">{{view.series}}</text>
+      <text wx:if="{{view.reference}}" class="muted series">系列参考图</text>
+      <view class="sale-row"><text class="sale-badge">{{label}}</text><text class="muted">{{time}}</text></view>
+      <text class="price">{{view.priceLabel}}</text>
+    </view>
+    <view wx:if="{{productOptions.length > 1}}" class="spec-group">
+      <text class="section-label">商品</text>
+      <view class="chips">
+        <button wx:for="{{productOptions}}" wx:key="id" class="chip {{productId === item.id ? 'picked' : ''}}" data-id="{{item.id}}" bindtap="chooseProduct">{{item.title}}</button>
+      </view>
+    </view>
+    <view wx:for="{{view.groups}}" wx:for-item="group" wx:key="key" class="spec-group">
+      <text class="section-label">{{group.title}}</text>
+      <view class="chips">
+        <button wx:for="{{group.options}}" wx:for-item="option" wx:key="value" class="chip {{group.value === option.value ? 'picked' : ''}}" data-key="{{group.key}}" data-value="{{option.value}}" bindtap="chooseVariant" aria-pressed="{{group.value === option.value}}">{{option.label}}</button>
+      </view>
+    </view>
+    <view wx:if="{{view.specs.length || view.materials.length || view.note || detail}}" class="materials">
+      <button class="disclosure" bindtap="toggleDetails" aria-expanded="{{detailsOpen}}">商品资料 <text>{{detailsOpen ? '收起' : '展开'}}</text></button>
+      <view wx:if="{{detailsOpen}}" class="material-body">
+        <text wx:if="{{view.note}}" class="info">{{view.note}}</text>
+        <text wx:if="{{detail}}" class="info">{{detail}}</text>
+        <view wx:for="{{view.specs}}" wx:key="key" class="spec-line"><text>{{item.key}}</text><text>{{item.value}}</text></view>
+        <view wx:for="{{view.materials}}" wx:for-item="material" wx:key="partKey" class="material">
+          <text wx:if="{{material.facts}}" class="info">{{material.facts}}</text>
+          <view wx:if="{{material.sizeHeader}}" class="measurements">
+            <text class="section-label">尺码表</text>
+            <text class="info">{{material.sizeHeader}}</text>
+            <view wx:for="{{material.sizeRows}}" wx:for-item="measure" wx:key="size" class="spec-line">
+              <text>{{measure.size}}</text><text>{{measure.values}}</text>
+            </view>
+            <text wx:if="{{material.sizeTable.note}}" class="info">{{material.sizeTable.note}}</text>
+          </view>
+          <image wx:for="{{material.pictures}}" wx:for-item="photo" wx:key="path" class="material-image" src="{{photo.thumb}}" mode="widthFix" lazy-load bindtap="openImage" data-url="{{photo.original}}" aria-label="查看资料原图" />
+        </view>
+      </view>
+    </view>
+    <view class="share-dock">
+      <button class="button primary wide" open-type="share" wx:if="{{shareReady}}">分享商品</button>
+    </view>
+  </block>
+</view>

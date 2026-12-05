@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>微信小程序广场设计对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:24px;background:#ede7e4;color:#30242a;font:15px system-ui,sans-serif}h1{margin:0 0 24px;font:30px 'Songti SC',serif}h2{font-size:16px;margin:0 0 8px}.boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,362px),1fr));gap:20px}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.screen{background:var(--bg);color:var(--text);padding:10px;border:1px solid var(--line);border-radius:15px;min-width:0}.screen header{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:8px}.screen strong{font:22px 'Songti SC',serif}.tag,.search,.tabs{font-size:11px}.tag,.search,.price{border:1px solid var(--line);padding:4px 6px;border-radius:8px}.tabs{display:flex;justify-content:space-between;margin:8px 0}.tabs b{border-bottom:2px solid var(--accent)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:6px}.picture{position:relative;overflow:hidden;background:#f5efed;aspect-ratio:0.91;border:2px solid var(--line);border-radius:var(--frame,13px 13px 8px 8px)}.picture img{width:460%;max-width:none;position:absolute;left:-121%;top:-32%}.picture.alt img{left:-5%;top:-77%}.caption{position:absolute;inset:auto 0 0;padding:6px 3px 3px;color:white;background:linear-gradient(transparent,#2d2229);font-size:9px}.detail .picture{aspect-ratio:1.15}.detail .picture img{top:-38%}.detail small{display:block;margin:6px 0 3px;color:var(--accent)}.detail h3{margin:2px 0 5px;font:17px 'Songti SC',serif}.price{display:inline-block;font-size:11px}.action{margin-top:6px;text-align:center;padding:6px;background:var(--accent);color:var(--bg);border-radius:7px;font-size:11px}.cases{margin-top:28px}.case{border:1px solid #dec6cd;background:#fcf3ef;border-radius:12px;padding:14px}.case h3{margin:0 0 6px;font-size:15px}.case p{margin:0 0 8px}.case .action{background:#772e47;color:white}
+</style>
+<h1>微信小程序广场设计对照</h1>
+<div id="boards" class="boards"></div>
+<h2 class="cases">窄屏、大字与异常状态</h2>
+<div class="boards">
+  <div class="case"><h3>窄屏与大字</h3><p>搜索占一行，四类标签可换行。图卡排为单列，详情标题完整换行。</p><div class="search">搜索商品或店铺</div><div class="action">分享商品</div></div>
+  <div class="case"><h3>加载与筛选空态</h3><p>正在加载广场…</p><p>没有符合条件的商品</p><div class="action">清除筛选</div></div>
+  <div class="case"><h3>弱网与旧分享</h3><p>暂时无法刷新，正在显示上次加载的商品。</p><p>商品暂不可查看</p><div class="action">返回广场</div></div>
+</div>
+<script>
+const skin=['#fbf4ef','#30242a','#772e47','#dfc6cb','#251b22','#faedf2','#ffb3cd','#6f4f60','16px 16px 10px 10px'];
+function screen(palette,frame,dark){
+ const colors='--bg:'+palette[0]+';--text:'+palette[1]+';--accent:'+palette[2]+';--line:'+palette[3]+';--frame:'+frame;
+ const picture=(alt=false,caption='')=>'<div class="picture'+(alt?' alt':'')+'"><img src="concept.jpg" alt="示意裙装">'+(caption?'<div class="caption">'+caption+'</div>':'')+'</div>';
+ return '<div><small>'+(dark?'暗色':'浅色')+'</small><div class="screen" style="'+colors+'"><header><strong>广场</strong><span class="tag">下载 App</span></header><div class="search">搜索商品或店铺</div><div class="tabs"><b>上新</b><span>再贩</span><span>现货</span><span>尾款</span></div><div class="grid">'+picture(false,'暮色格纹')+picture(true,'裙色相片')+'</div><hr><div class="detail">'+picture()+'<small>玫瑰裁缝</small><h3>暮色格纹 JSK</h3><span class="price">酒红格纹 · M</span><div class="action">分享商品</div></div></div></div>';
+}
+document.querySelector('#boards').innerHTML='<div class="pair">'+screen(skin.slice(0,4),skin[8],false)+screen(skin.slice(4,8),skin[8],true)+'</div>';
+</script>
+</html>

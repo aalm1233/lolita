@@ -1,0 +1,10 @@
+<view class="page download-page">
+  <view class="brand" aria-hidden="true"><text>L</text></view>
+  <text class="page-title">Lolita 衣橱</text>
+  <text class="edition">Android 正式版</text>
+  <button wx:if="{{hasLandingPage}}" class="button primary release-button" bindtap="openRelease">查看正式发布</button>
+  <view wx:else class="release-panel">
+    <text class="section-label">正式发布页</text>
+    <text class="release-link" user-select>{{androidRelease}}</text>
+  </view>
+</view>

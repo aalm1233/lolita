@@ -91,7 +91,7 @@
       "sourceTagVerified": true,
       "firstUploadHttpStatus": 408,
       "uploadRetried": true,
-      "firstAnonymousDownloadIncomplete": true,
+      "firstAnonymousDownloadVerificationFailed": true,
       "additionalDirectAnonymousApkAndSha256Verified": true
     },
     "gitee": {

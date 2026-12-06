@@ -24,7 +24,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'skills/taobao-shop-updates/scripts'))
 from square_package import baseline, image_meta, encoded, require
-from browse_api import event_details, feed, share_image
+from browse_api import HIDDEN_SHOP_ID, event_details, feed, share_image
 
 DEFAULT_DATA = Path.home() / 'Library/Application Support/LolitaSquare'
 ASSET = re.compile(r'images/([a-f0-9]{64})\.(jpg|jpeg|png|webp)')
@@ -207,22 +207,30 @@ def handler(data):
                         require(1 <= limit <= 30, 'invalid limit')
                         high = db.execute('SELECT COALESCE(MAX(seq),0) FROM changes').fetchone()[0]
                         require(after <= high, 'cursor ahead of database')
-                        rows = db.execute('SELECT seq,json FROM changes WHERE seq>? ORDER BY seq LIMIT ?', (after, limit)).fetchall()
-                        cursor = rows[-1]['seq'] if rows else after
-                        return self.json(200, dict(serverId=server_id, cursor=cursor, hasMore=cursor < high,
-                                                   changes=[dict(seq=r['seq'], catalog=json.loads(r['json'])) for r in rows]))
+                        rows = db.execute('''
+                            SELECT changes.seq, changes.json FROM changes
+                            JOIN events ON events.id = changes.event_id
+                            WHERE changes.seq > ? AND events.shop_id <> ?
+                            ORDER BY changes.seq LIMIT ?
+                        ''', (after, HIDDEN_SHOP_ID, limit + 1)).fetchall()
+                        page = rows[:limit]
+                        cursor = page[-1]['seq'] if page else after
+                        return self.json(200, dict(serverId=server_id, cursor=cursor, hasMore=len(rows) > limit,
+                                                   changes=[dict(seq=r['seq'], catalog=json.loads(r['json'])) for r in page]))
                     if u.path in ('/v1/shops', '/v1/events'):
                         require(set(query) <= {'after','limit'}, 'invalid query')
                         limit = integer('limit', 30); require(1 <= limit <= 100, 'invalid limit')
                         after = query.get('after', [''])[0]
                         require(not after or IDENTITY.fullmatch(after), 'invalid identity')
                         table = 'shops' if u.path == '/v1/shops' else 'events'
-                        rows = db.execute(f'SELECT id,json FROM {table} WHERE id>? ORDER BY id LIMIT ?', (after, limit+1)).fetchall()
+                        shop_column = 'id' if table == 'shops' else 'shop_id'
+                        rows = db.execute(f'SELECT id,json FROM {table} WHERE id>? AND {shop_column} <> ? ORDER BY id LIMIT ?',
+                                          (after, HIDDEN_SHOP_ID, limit+1)).fetchall()
                         return self.json(200, dict(items=[json.loads(r['json']) for r in rows[:limit]], next=rows[limit-1]['id'] if len(rows)>limit else None))
                     product = re.fullmatch(r'/v1/products/([A-Za-z0-9_-]{1,100})', u.path)
                     if product:
                         require(not query, 'invalid query')
-                        row = db.execute('SELECT json FROM products WHERE id=?', (product[1],)).fetchone()
+                        row = db.execute('SELECT json FROM products WHERE id=? AND shop_id <> ?', (product[1], HIDDEN_SHOP_ID)).fetchone()
                         return self.json(200, json.loads(row[0])) if row else self.json(404, dict(error='not_found'))
                     image = re.fullmatch(r'/v1/images/([a-f0-9]{64})\.(jpg|jpeg|png|webp)', u.path)
                     if image:

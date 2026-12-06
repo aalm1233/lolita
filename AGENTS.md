@@ -113,6 +113,8 @@
 - 列表缩略与详情原图按需下载，`SquareImageFetcher`复用全局Coil管线，原图SHA/字节/尺寸核对后持久缓存，刷新可重试失败缩略。心愿/旧登记仍先准备所需原图，复制独立UUID再沿原事务保存，已收藏不依赖服务；本地坏图保持原校验错误语义。缓存序列化保留参数显式null；目录SHA与游标绑定，不完整提交从0重放。
 - 网络目录允许未缓存图，使用独立数量/64MiB清单上限，不沿用ZIP600MiB总图上限；ZIP全图准入仍严格，Room34/45实体/备份16不变。设计与原生七皮肤浅暗/320dp两倍字/IME见 `docs/plans/2026-11-06-square-lan-service.md`；操作说明见 `docs/square-lan-service.md`。本轮仅内网，花生壳未接入；不新建未指定的采集调度。
 
+- PINK HOUSE（`pink-house`）暂时从公开首页、店铺、动态、商品详情和增量快照隐藏。过滤仅在 API 读取层执行，原资料保留，旧 Android 增量缓存边界见 [广场 API](docs/square-lan-service.md)。
+
 ### 广场公网 HTTPS（2.78.0）
 
 - 2.78.1／157最终源码 `fdb43107` 与标签已普通推送，31项JVM／7项去重设备方法、七皮肤浅暗／320dp两倍字／真实IME通过；旧正式包null夹具真实崩溃，新clean原签名包保留同一缓存覆盖后两次启动通过，45表全行/629本机图SHA/持久设置保全，37项目assets/24图片保持。双平台正式附件匿名全量下载/SHA/HEAD通过；Gitee检查更新403单列，原反馈是否同因待回验。回执 `docs/square-historical-null-release-2.78.1-verification.json`。

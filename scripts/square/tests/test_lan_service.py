@@ -144,4 +144,47 @@ class LanServiceTest(unittest.TestCase):
         finally:
             self.httpd.shutdown(); self.httpd.server_close(); thread.join(3)
 
+    def test_hidden_shop_is_omitted_before_pagination(self):
+        for seq, shop_id in enumerate(('pink-house', 'shop', 'pink-house', 'shop', 'pink-house'), 1):
+            catalog = copy.deepcopy(self.catalog)
+            product_id = f'p-{seq}'
+            catalog['shops'][0]['id'] = shop_id
+            catalog['products'][0].update(id=product_id, shopId=shop_id)
+            catalog['events'][0].update(id=f'event-{seq}', shopId=shop_id, productIds=[product_id])
+            self.assertEqual(seq, self.ingest(catalog)['cursor'])
+
+        with ThreadingHTTPServer(('127.0.0.1', 0), service.handler(self.data)) as server:
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            base = f'http://127.0.0.1:{server.server_port}'
+
+            def get(path):
+                with urlopen(base + path, timeout=3) as response:
+                    return json.load(response)
+
+            try:
+                feed = get('/v1/square/feed')
+                self.assertEqual(['shop'], [item['id'] for item in feed['shops']])
+                self.assertEqual(['event-2', 'event-4'], [item['id'] for item in feed['events']])
+                self.assertEqual(['p-2', 'p-4'], [item['id'] for item in feed['products']])
+                self.assertEqual(['shop'], [item['id'] for item in get('/v1/shops?limit=1')['items']])
+                events = get('/v1/events?limit=1')
+                self.assertEqual('event-2', events['next'])
+                self.assertEqual(['event-2'], [item['id'] for item in events['items']])
+                self.assertEqual(None, get('/v1/events?after=event-2&limit=1')['next'])
+                for path in ('/v1/square/events/event-1', '/v1/products/p-1'):
+                    with self.assertRaises(HTTPError) as error:
+                        get(path)
+                    self.assertEqual(404, error.exception.code)
+                self.assertEqual('event-2', get('/v1/square/events/event-2')['id'])
+                self.assertEqual('p-2', get('/v1/products/p-2')['id'])
+                for after, expected, has_more in ((0, [2], True), (2, [4], False), (4, [], False), (5, [], False)):
+                    page = get(f'/v1/square/changes?after={after}&limit=1')
+                    self.assertEqual(expected, [row['seq'] for row in page['changes']])
+                    self.assertEqual(expected[-1] if expected else after, page['cursor'])
+                    self.assertEqual(has_more, page['hasMore'])
+            finally:
+                server.shutdown()
+                thread.join(3)
+
 if __name__ == '__main__': unittest.main()

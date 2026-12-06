@@ -4,9 +4,14 @@ from io import BytesIO
 import json
 
 
+HIDDEN_SHOP_ID = 'pink-house'
+
+
 def feed(db):
     def public_rows(table):
-        return (json.loads(row[0]) for row in db.execute(f'SELECT json FROM {table} ORDER BY id'))
+        shop_column = 'id' if table == 'shops' else 'shop_id'
+        rows = db.execute(f'SELECT json FROM {table} WHERE {shop_column} <> ? ORDER BY id', (HIDDEN_SHOP_ID,))
+        return (json.loads(row[0]) for row in rows)
 
     products = []
     for product in public_rows('products'):
@@ -29,8 +34,8 @@ def feed(db):
 
 
 def event_details(db, event_id):
-    row = db.execute('SELECT events.json, shops.json AS shop FROM events JOIN shops ON shops.id = events.shop_id WHERE events.id = ?',
-                     (event_id,)).fetchone()
+    row = db.execute('SELECT events.json, shops.json AS shop FROM events JOIN shops ON shops.id = events.shop_id '
+                     'WHERE events.id = ? AND events.shop_id <> ?', (event_id, HIDDEN_SHOP_ID)).fetchone()
     if row is None:
         return None
     event = json.loads(row[0])

@@ -3,7 +3,6 @@ package com.lolita.app.ui.screen.item
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import android.content.IntentFilter
@@ -51,8 +50,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -69,7 +69,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import com.lolita.app.data.local.entity.Item
 import com.lolita.app.data.local.entity.ItemStatus
-import com.lolita.app.data.local.entity.CategoryGroup
 import com.lolita.app.domain.model.StorageTree
 import com.lolita.app.domain.model.WardrobeFamily
 import com.lolita.app.ui.screen.common.SkinEmptyState
@@ -153,13 +152,11 @@ fun ItemListScreen(
     val coordinateViewModel: CoordinateListViewModel = viewModel()
     val coordinateUiState by coordinateViewModel.uiState.collectAsState()
     var itemToDelete by remember { mutableStateOf<Item?>(null) }
-    var showFilterPanel by remember { mutableStateOf(false) }
+    var showFilterPanel by rememberSaveable { mutableStateOf(false) }
     var isSearchMode by rememberSaveable { mutableStateOf(false) }
     val searchFocusRequester = remember { FocusRequester() }
     var requestSearchFocus by remember { mutableStateOf(false) }
     val skin = LolitaSkin.current
-    val isDark = isSystemInDarkTheme()
-    val filterAccent = if (isDark) skin.accentColorDark else skin.accentColor
     val hazeState = LocalHazeState.current
     val topBarBlurEnabled = skin.topBarBlurEnabled && hazeState != null
     val topBarGradient = if (isSystemInDarkTheme()) {
@@ -170,11 +167,16 @@ fun ItemListScreen(
     val pagerState = rememberPagerState(initialPage = initialPage.coerceIn(0, 3), pageCount = { 4 })
     ObserveSkinScroll(pagerState)
     val coroutineScope = rememberCoroutineScope()
-    val activeFilterCount = listOfNotNull(
+    val activeFilters = listOfNotNull(
+        uiState.filterFamily?.filterLabel,
+        uiState.filterCategoryId?.let { uiState.categoryNames[it] ?: "类型" },
+        "待付款".takeIf { uiState.filterPendingPaymentOnly },
+        "尺码 ${uiState.filterSize}".takeIf { uiState.filterSize.isNotBlank() },
+        "存放位置".takeIf { uiState.filterLocationId != null },
+        "规格".takeIf { uiState.filterSpecification.isNotBlank() },
         uiState.filterSeason, uiState.filterStyle, uiState.filterColor,
-        uiState.filterBrandId?.let { "" }, uiState.filterFamily?.let { "" }, uiState.filterCategoryId?.let { "" },
-        uiState.filterLocationId?.let { "" }, uiState.filterStorageNodeId?.let { "" }, uiState.filterSize.takeIf { it.isNotBlank() }, uiState.filterSpecification.takeIf { it.isNotBlank() }
-    ).size
+        uiState.filterBrandId?.let { uiState.brandNames[it] ?: "品牌" }
+    )
     val showWardrobeAdd = uiState.isLoading || uiState.filteredItems.isNotEmpty()
     var chooseImport by remember { mutableStateOf(false) }
     if (chooseImport) AlertDialog(onDismissRequest = { chooseImport = false }, title = { Text("从淘宝导入") }, text = {
@@ -331,7 +333,7 @@ fun ItemListScreen(
                                         showFilterPanel = !showFilterPanel
                                     }
                                 },
-                                activeFilterCount = if (pagerState.currentPage == 1) activeFilterCount else 0,
+                                activeFilterCount = if (pagerState.currentPage == 1) activeFilters.size else 0,
                                 showViewControls = pagerState.currentPage == 1 || pagerState.currentPage == 2,
                                 currentSort = when (pagerState.currentPage) {
                                     2 -> coordinateUiState.sortOption
@@ -432,42 +434,21 @@ fun ItemListScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = skin.spacingSmall)
             )
 
-            // Category group filter + total price (only on item tabs)
-            if (pagerState.currentPage == 1) {
-                if (!uiState.isLoading && (activeFilterCount > 0 || uiState.filterPendingPaymentOnly || uiState.searchQuery.isNotBlank())) {
-                    Text("共 ${uiState.filteredItems.size} 件", style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth().horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 12.dp, vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    val familyOptions = listOf<Pair<String, WardrobeFamily?>>("全部" to null) + WardrobeFamily.entries.map { it.label to it }
-                    familyOptions.forEach { (label, family) ->
-                        FilterChip(selected = uiState.filterFamily == family,
-                            onClick = { viewModel.filterByFamily(family) }, label = { Text(label, style = MaterialTheme.typography.labelMedium) })
-                    }
-                    FilterChip(
-                        selected = uiState.filterPendingPaymentOnly,
-                        onClick = { viewModel.togglePendingPaymentOnly() },
-                        label = { Text("待付款", style = MaterialTheme.typography.labelMedium) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = filterAccent.copy(alpha = 0.15f),
-                            selectedLabelColor = filterAccent
-                        ),
-                        modifier = Modifier.height(24.dp)
-                    )
-                    Spacer(Modifier.weight(1f))
-                    if (uiState.showTotalPrice && uiState.totalPrice > 0) {
-                        Text(
-                            "¥%.0f".format(uiState.totalPrice),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
+            if (pagerState.currentPage == 1 && !uiState.isLoading) {
+                val hasFilters = activeFilters.isNotEmpty()
+                val hasQuery = uiState.searchQuery.isNotBlank()
+                val showTotal = uiState.showTotalPrice && uiState.totalPrice > 0
+                if (hasFilters || hasQuery || showTotal) {
+                    val summary = buildList {
+                        if (hasFilters) {
+                            val labels = activeFilters.take(2).joinToString("、")
+                            add(if (activeFilters.size > 2) "${labels}等 ${activeFilters.size} 项" else labels)
+                        }
+                        add("共 ${uiState.filteredItems.size} 件")
+                        if (showTotal) add("合计 ¥%.0f".format(uiState.totalPrice))
+                    }.joinToString(" · ")
+                    WardrobeFilterSummary(summary, hasFilters) {
+                        viewModel.clearWardrobeFilters(keepSearch = true)
                     }
                 }
             }
@@ -539,7 +520,7 @@ fun ItemListScreen(
                                 }
                             }
                         } else if (uiState.filteredItems.isEmpty()) {
-                            val filtered = activeFilterCount > 0 || uiState.searchQuery.isNotBlank() || uiState.filterPendingPaymentOnly
+                            val filtered = activeFilters.isNotEmpty() || uiState.searchQuery.isNotBlank()
                             SkinEmptyState(
                                 iconKey = if (filtered) IconKey.Search else IconKey.Home,
                                 title = if (filtered) "没有匹配的物品" else "从心爱之物开始整理",
@@ -801,6 +782,7 @@ internal fun NormalModeBar(
                         onClick = onFilterClick,
                         modifier = Modifier.size(48.dp).testTag("homeFilterButton").semantics {
                             contentDescription = "筛选"
+                            if (activeFilterCount > 0) stateDescription = "已选 $activeFilterCount 项"
                         }
                     ) {
                         if (activeFilterCount > 0) {
@@ -817,7 +799,12 @@ internal fun NormalModeBar(
                         }
                     }
                 } else {
-                    TextButton(onClick = onFilterClick, modifier = Modifier.heightIn(min = 48.dp).testTag("homeFilterButton")) {
+                    TextButton(
+                        onClick = onFilterClick,
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("homeFilterButton").semantics {
+                            if (activeFilterCount > 0) stateDescription = "已选 $activeFilterCount 项"
+                        }
+                    ) {
                         SkinIcon(IconKey.FilterList, Modifier.size(18.dp), tint = contentColor)
                         Spacer(Modifier.width(6.dp))
                         Text("筛选", color = contentColor)
@@ -835,7 +822,9 @@ internal fun NormalModeBar(
                 showPriceOptions = showPriceOptions,
                 onSortSelected = onSortSelected,
                 modifier = Modifier.size(48.dp),
-                iconTint = contentColor.copy(alpha = 0.8f)
+                iconTint = contentColor.copy(alpha = 0.8f),
+                icon = if (selectedPage == 1) IconKey.SwapVert else IconKey.Sort,
+                defaultLabel = if (selectedPage == 1) "默认排序（服装优先）" else SortOption.DEFAULT.label
             )
             IconButton(
                 onClick = onViewModeToggle,
@@ -905,6 +894,25 @@ internal fun NormalModeBar(
                     verticalAlignment = Alignment.CenterVertically
                 ) { tools() }
             }
+        }
+    }
+}
+
+@Composable
+private fun WardrobeFilterSummary(summary: String, canClear: Boolean, onClear: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp).testTag("wardrobeFilterSummary"),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            summary,
+            Modifier.weight(1f).padding(vertical = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (canClear) TextButton(onClick = onClear, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text("清除筛选")
         }
     }
 }
@@ -1407,6 +1415,13 @@ internal fun ItemGridCard(
     }
 }
 
+private val WardrobeFamily.filterLabel: String
+    get() = if (this == WardrobeFamily.UNCONFIRMED) "品类待确认" else label
+
+private val wardrobeFilterFamilies = WardrobeFamily.entries.filterNot { it == WardrobeFamily.UNCONFIRMED } +
+    WardrobeFamily.UNCONFIRMED
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FilterPanel(
     uiState: ItemListUiState,
@@ -1431,6 +1446,34 @@ private fun FilterPanel(
             modifier = Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            Text("品类", style = MaterialTheme.typography.labelLarge)
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().testTag("wardrobeFamilyFilters"),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                FilterChip(
+                    selected = uiState.filterFamily == null,
+                    onClick = { viewModel.filterByFamily(null) },
+                    label = { Text("全部") },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                )
+                wardrobeFilterFamilies.forEach { family ->
+                    FilterChip(
+                        selected = uiState.filterFamily == family,
+                        onClick = { viewModel.filterByFamily(family) },
+                        label = { Text(family.filterLabel) },
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    )
+                }
+            }
+            Text("付款状态", style = MaterialTheme.typography.labelLarge)
+            FilterChip(
+                selected = uiState.filterPendingPaymentOnly,
+                onClick = viewModel::togglePendingPaymentOnly,
+                label = { Text("待付款") },
+                modifier = Modifier.heightIn(min = 48.dp)
+            )
             WardrobeCategorySelector(uiState.filterCategoryId ?: 0L,
                 uiState.categoryOptions.filter { uiState.filterFamily == null || it.categorySemantic.family == uiState.filterFamily },
                 { viewModel.filterByCategory(it) }, preferredFamily = uiState.filterFamily, emptyLabel = "全部类型")
@@ -1521,7 +1564,7 @@ private fun FilterOptionRow(
             text = label,
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(36.dp)
+            modifier = Modifier.widthIn(min = 36.dp)
         )
         Box(modifier = Modifier.weight(1f)) {
             FilterChip(

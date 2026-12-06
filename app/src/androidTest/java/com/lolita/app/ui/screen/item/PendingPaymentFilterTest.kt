@@ -28,6 +28,7 @@ import com.lolita.app.data.local.LolitaDatabase
 import com.lolita.app.data.local.entity.*
 import com.lolita.app.data.preferences.AppPreferences
 import com.lolita.app.data.repository.*
+import com.lolita.app.domain.model.CategorySemantic
 import com.lolita.app.ui.screen.common.SortOption
 import com.lolita.app.ui.screen.common.ViewMode
 import com.lolita.app.ui.screen.coordinate.CoordinateListViewModel
@@ -70,14 +71,15 @@ class PendingPaymentFilterTest {
         }
         database.brandDao().insertBrand(Brand(id = 1, name = "待付款测试品牌"))
         database.brandDao().insertBrand(Brand(id = 2, name = "另一品牌"))
-        database.categoryDao().insertCategory(Category(id = 1, name = "JSK", group = CategoryGroup.CLOTHING))
-        database.categoryDao().insertCategory(Category(id = 2, name = "头饰", group = CategoryGroup.ACCESSORY))
+        database.categoryDao().insertCategory(Category(id = 1, name = "JSK", group = CategoryGroup.CLOTHING, categorySemantic = CategorySemantic.JSK))
+        database.categoryDao().insertCategory(Category(id = 2, name = "头饰", group = CategoryGroup.ACCESSORY, categorySemantic = CategorySemantic.KC))
         val names = listOf("普通待付款", "定金尾款未付", "已拥有", "购买资料待核对", "心愿服饰", "独立待付款小物", "共价待付尾款小物", "另一品牌待付款")
         val statuses = listOf(ItemStatus.PENDING_PAYMENT, ItemStatus.PENDING_BALANCE, ItemStatus.OWNED,
             ItemStatus.PENDING_REVIEW, ItemStatus.WISHED, ItemStatus.PENDING_PAYMENT, ItemStatus.PENDING_BALANCE, ItemStatus.PENDING_PAYMENT)
         names.forEachIndexed { index, name -> database.itemDao().insertItem(Item(
             id = index + 1L, name = name, description = "独立回归资料", brandId = if (index == 7) 2 else 1,
-            categoryId = if (index in 5..6) 2 else 1, status = statuses[index], imageUrls = listOf(photo.absolutePath),
+            categoryId = if (index in 5..7) 2 else 1, status = statuses[index], imageUrls = listOf(photo.absolutePath),
+            updatedAt = 1_000L + index,
             parentItemId = when (index) { 5 -> 3; 6 -> 2; else -> null }, includedInParentPrice = index == 6,
             season = if (index == 7) "夏" else "春", style = if (index == 7) "古典" else "甜美", colors = listOf(if (index == 7) "绿" else "粉")
         )) }
@@ -156,22 +158,73 @@ class PendingPaymentFilterTest {
         orders.deletePayment(tailPaid)
         assertIds(pending)
     }
-    @Test fun actualWardrobeChipSaysPendingPaymentAndTogglesBothKinds() {
-        val owner = object : ViewModelStoreOwner { override val viewModelStore = store }
-        compose.setContent { CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
-            LolitaTheme { Surface { ItemListScreen(onNavigateToDetail = {}, onNavigateToEdit = {}, viewModel = vm) } }
-        } }
-        compose.onNode(hasText("服饰") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected)).performClick()
-        val chip = compose.onNode(hasText("待付款") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected))
-        chip.performScrollTo().assertIsDisplayed().assertIsNotSelected().performClick().assertIsSelected()
-        assertIds(pending)
-        val output = File(context.filesDir, "pending-payment-filter/chip.png")
-        output.parentFile!!.mkdirs()
-        compose.onRoot().captureToImage().asAndroidBitmap().let { image ->
-            output.outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    @Test fun defaultSortPrioritizesClothingWhileExplicitSortKeepsItsOwnOrder() {
+        fun assertOrder(vararg expected: Long) {
+            val state = vm.uiState.value
+            assertEquals(expected.toList(), state.filteredItems.map { it.id })
+            assertEquals(expected.toList(), state.itemCardDataList.map { it.item.id })
+            if (state.viewMode == ViewMode.GALLERY) {
+                assertEquals(expected.toList(), state.galleryCardDataList.map { it.item.id })
+            }
         }
-        chip.performClick().assertIsNotSelected()
-        assertIds(wardrobeRoots)
+        compose.runOnIdle {
+            for (mode in ViewMode.entries) {
+                vm.setViewMode(mode)
+                vm.setSortOption(SortOption.DEFAULT)
+                assertOrder(4, 3, 2, 1, 8)
+                vm.setSortOption(SortOption.DATE_DESC)
+                assertOrder(8, 4, 3, 2, 1)
+                vm.setSortOption(SortOption.DATE_ASC)
+                assertOrder(1, 2, 3, 4, 8)
+            }
+        }
+    }
+
+    @Test fun wardrobeSheetCombinesFamilyAndPaymentAndClearsInEverySkin() {
+        val owner = object : ViewModelStoreOwner { override val viewModelStore = store }
+        val skin = mutableStateOf(SkinType.DEFAULT)
+        val dark = mutableStateOf(false)
+        compose.setContent {
+            val configuration = Configuration(LocalConfiguration.current).apply {
+                uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                    if (dark.value) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+            }
+            CompositionLocalProvider(LocalViewModelStoreOwner provides owner, LocalConfiguration provides configuration) {
+                LolitaTheme(skin.value, dark.value) {
+                    Surface { ItemListScreen(onNavigateToDetail = {}, onNavigateToEdit = {}, viewModel = vm, initialPage = 1) }
+                }
+            }
+        }
+        val selected = SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected)
+        val filter = compose.onNodeWithTag("homeFilterButton")
+        val summary = compose.onNodeWithTag("wardrobeFilterSummary")
+        fun capture(name: String) {
+            val file = File(context.filesDir, "wardrobe-filters/$name.png").apply { parentFile!!.mkdirs() }
+            val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+            file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            bitmap.recycle()
+        }
+        for (type in SkinType.entries) for (night in listOf(false, true)) {
+            compose.runOnIdle { skin.value = type; dark.value = night }
+            val name = "${type.name.lowercase()}-${if (night) "dark" else "light"}"
+            summary.assertDoesNotExist()
+            compose.onNodeWithTag("wardrobeFamilyFilters").assertDoesNotExist()
+            capture("$name-default")
+            filter.performClick()
+            compose.onNodeWithTag("wardrobeFamilyFilters").assertIsDisplayed()
+            compose.onNode(hasText("服装") and selected).performScrollTo().performClick().assertIsSelected()
+            val pendingChip = compose.onNode(hasText("待付款") and selected)
+            pendingChip.performScrollTo().assertIsNotSelected().performClick().assertIsSelected()
+            if (type == SkinType.CLASSIC || type == SkinType.DEFAULT) capture("$name-sheet")
+            compose.onNodeWithText("查看 2 件").assertIsDisplayed().performClick()
+            assertIds(setOf(1, 2))
+            summary.assertIsDisplayed()
+            compose.onNodeWithText("服装、待付款 · 共 2 件").assertIsDisplayed()
+            compose.onNodeWithTag("homeFilterBadge", useUnmergedTree = true).assertIsDisplayed()
+            compose.onNodeWithText("清除筛选").performClick()
+            assertIds(wardrobeRoots)
+            summary.assertDoesNotExist()
+        }
     }
     @Test fun todayOutfitAppearsOnlyOnLocationTab() {
         val owner = object : ViewModelStoreOwner { override val viewModelStore = store }

@@ -464,25 +464,8 @@ class ItemListViewModel(
     }
 
     fun togglePendingPaymentOnly() {
-        val newValue = !_uiState.value.filterPendingPaymentOnly
-        val state = _uiState.value
-        val filtered = applyFilters(
-            state.items, state.filterStatus, state.searchQuery, state.filterGroup, state.categoryGroups,
-            state.filterSeason, state.filterStyle, state.filterColor, state.filterBrandId,
-            state.filterStatuses, newValue
-        )
-        val sorted = applySorting(filtered, _uiState.value.sortOption, _uiState.value.itemPrices)
-        _uiState.update {
-            it.copy(
-                filterPendingPaymentOnly = newValue,
-                filteredItems = sorted,
-                itemCardDataList = buildItemCardDataList(sorted, it.brandNames, it.brandLogoUrls, it.categoryNames, it.itemPrices, it.showTotalPrice),
-                galleryCardDataList = if (it.viewMode == ViewMode.GALLERY) {
-                    buildGalleryCardDataList(sorted, it.brandNames, it.brandLogoUrls, it.categoryNames, it.itemPrices, it.showTotalPrice)
-                } else emptyList()
-            )
-        }
-        updateTotalPrice(sorted)
+        _uiState.update { it.copy(filterPendingPaymentOnly = !it.filterPendingPaymentOnly) }
+        refreshWardrobeFilters()
     }
 
     fun filterByGroup(group: CategoryGroup?) {
@@ -723,7 +706,11 @@ class ItemListViewModel(
 
     private fun applySorting(items: List<Item>, sort: SortOption, prices: Map<Long, Double>): List<Item> {
         return when (sort) {
-            SortOption.DEFAULT -> items
+            SortOption.DEFAULT -> {
+                val semantics = _uiState.value.categorySemantics
+                val (clothing, others) = items.partition { semantics[it.categoryId]?.family == WardrobeFamily.CLOTHING }
+                clothing + others
+            }
             SortOption.DATE_DESC -> items.sortedByDescending { it.updatedAt }
             SortOption.DATE_ASC -> items.sortedBy { it.updatedAt }
             SortOption.PRICE_DESC -> items.sortedByDescending { prices[it.id] ?: 0.0 }

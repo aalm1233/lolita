@@ -24,14 +24,17 @@ fun SortMenuButton(
     showPriceOptions: Boolean,
     onSortSelected: (SortOption) -> Unit,
     modifier: Modifier = Modifier,
-    iconTint: Color? = null
+    iconTint: Color? = null,
+    icon: IconKey = IconKey.Sort,
+    defaultLabel: String = SortOption.DEFAULT.label
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val label = if (currentSort == SortOption.DEFAULT) defaultLabel else currentSort.label
 
     Box {
-        IconButton(onClick = { expanded = true }, modifier = modifier.semantics { contentDescription = "排序，${currentSort.label}" }) {
+        IconButton(onClick = { expanded = true }, modifier = modifier.semantics { contentDescription = "排序，$label" }) {
             SkinIcon(
-                IconKey.Sort,
+                icon,
                 tint = iconTint ?: if (currentSort != SortOption.DEFAULT)
                     MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.onSurfaceVariant
@@ -43,7 +46,7 @@ fun SortMenuButton(
                     if (!showPriceOptions) return@forEach
                 }
                 DropdownMenuItem(
-                    text = { Text(option.label) },
+                    text = { Text(if (option == SortOption.DEFAULT) defaultLabel else option.label) },
                     onClick = { onSortSelected(option); expanded = false },
                     trailingIcon = if (currentSort == option) {
                         { SkinIcon(IconKey.Save, tint = MaterialTheme.colorScheme.primary) }

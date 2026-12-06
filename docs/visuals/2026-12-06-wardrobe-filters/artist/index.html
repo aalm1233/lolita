@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>首页服饰 · 筛选与默认排序</title>
+<style>
+* { box-sizing: border-box }
+body { background: #26212a; color: #fff; font: 15px/1.45 system-ui, sans-serif; margin: 0; padding: 16px }
+header, main { max-width: 1160px; margin: auto }
+header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px }
+h1 { font-size: 21px; margin: 0 auto 0 0 }
+select, button { font: inherit }
+main { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap }
+section h2 { font-size: 15px; margin: 0 0 6px }
+.phone { width: 360px; max-width: calc(100vw - 32px); height: 620px; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); border: 1px solid var(--edge); border-radius: var(--frame); overflow: hidden; position: relative }
+.phone:before { content: ""; position: absolute; inset: 0; background: var(--art) center top/cover; opacity: .14; pointer-events: none }
+.phone > * { position: relative }
+.narrow { width: 320px; font-size: 19px }
+nav { background: var(--card); display: flex; align-items: center; justify-content: space-around; min-height: 48px; padding: 4px 6px; gap: 3px; white-space: nowrap }
+nav .glyph { display: grid; place-items: center; width: 24px; height: 32px; font-weight: 700 }
+nav .current { font-weight: 700; border-bottom: 2px solid var(--accent); padding: 4px 0 }
+.filter { display: inline-flex; align-items: center; gap: 3px; color: var(--ink) }
+.funnel { width: 17px; height: 18px; display: inline-block; background: currentColor; clip-path: polygon(0 14%,100% 14%,100% 31%,0 31%,0 14%,20% 46%,80% 46%,80% 62%,20% 62%,20% 46%,37% 77%,63% 77%,63% 93%,37% 93%,37% 77%) }
+.badge { border-radius: 20px; padding: 0 5px; color: var(--on); background: var(--accent); font-size: .72em }
+.tools { display: flex; align-items: center; justify-content: flex-end; gap: 17px; min-height: 44px; padding: 4px 13px; background: var(--card) }
+.summary { display: flex; gap: 4px 10px; align-items: center; justify-content: space-between; padding: 3px 12px; flex-wrap: wrap; font-size: .9em }
+.summary button, .actions button { color: var(--accent); background: transparent; border: 0; min-height: 42px }
+.cards { flex: 1; min-height: 0; overflow: hidden; padding: 8px 10px }
+.card { display: flex; align-items: center; min-height: 98px; gap: 10px; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--card); margin: 0 0 8px; padding: 8px }
+.photo { width: 78px; height: 77px; display: grid; place-items: center; flex: none; background: var(--bg); border-radius: var(--radius) }
+.photo:after { content: ""; width: 61px; height: 65px; background: repeating-linear-gradient(84deg,transparent 0 4px,#fff2 4px 6px,transparent 6px 12px),linear-gradient(180deg,var(--fabric) 0 46%,#ddc09b 46% 51%,var(--fabric) 51% 91%,#ddc09b 91% 94%,var(--fabric) 94%); clip-path: polygon(26% 1%,41% 1%,44% 15%,56% 15%,59% 1%,74% 1%,69% 28%,63% 45%,92% 92%,79% 97%,43% 100%,8% 94%,37% 45%,31% 28%) }
+.shoe:after { width: 62px; height: 44px; clip-path: polygon(3% 51%,28% 47%,49% 9%,68% 4%,87% 22%,99% 82%,94% 98%,82% 98%,80% 75%,66% 80%,23% 98%,8% 94%,0 76%); background: linear-gradient(150deg,#69506c,#2d2631 60%,#9b776d) }
+.wig:after { clip-path: polygon(20% 13%,34% 2%,66% 2%,82% 14%,89% 38%,84% 70%,96% 97%,68% 96%,63% 62%,65% 36%,51% 21%,38% 37%,42% 64%,34% 98%,5% 94%,16% 67%,12% 39%); background: repeating-linear-gradient(83deg,var(--fabric) 0 5px,#805c4a 6px 8px,var(--fabric) 9px 13px) }
+.card small { display: block }
+.card aside { margin-left: auto; color: var(--accent) }
+.fab { position: absolute; right: 12px; bottom: 60px; border-radius: var(--radius); padding: 6px 12px; color: var(--on); background: var(--accent); font-size: 25px; box-shadow: 0 4px 10px #0004 }
+.bottom { margin-top: auto; font-size: .88em; flex-shrink: 0 }
+.mask { position: absolute; inset: 0; background: #16121b69 }
+.sheet { margin-top: auto; max-height: 85%; padding: 10px 14px; background: var(--card); border-radius: var(--frame) var(--frame) 0 0; display: flex; flex-direction: column; gap: 7px }
+.handle { width: 32px; height: 4px; margin: 3px auto; background: var(--edge); border-radius: 2px }
+.sheet h3 { margin: 0 0 3px; font-size: 1.12em }
+.group { display: grid; gap: 4px; overflow: auto }
+.group b { font-size: .92em; margin: 3px 0 }
+.options { display: flex; flex-wrap: wrap; gap: 4px 6px }
+.options span { border: 1px solid var(--edge); padding: 4px 9px; border-radius: var(--radius); font-size: .87em }
+.options .selected, .actions .primary { background: var(--accent); color: var(--on); border-color: var(--accent) }
+.field { border: 1px solid var(--edge); border-radius: var(--radius); padding: 6px 10px; margin-top: 4px; font-size: .9em }
+.actions { display: flex; justify-content: space-between; align-items: center }
+.actions .primary { padding-inline: 15px; border-radius: var(--radius) }
+</style>
+<header><h1>首页服饰 · 筛选与默认排序</h1><label>皮肤 <select id="skin"></select></label><label><input type="checkbox" id="dark">暗色</label></header>
+<main></main>
+<script>
+const themes=[
+['甜美','sweet','fff1f7','fffafe','713c58','a83167','f4c0d5','311b2b','493145','ffe1ef','f6a6ca',26,16],
+['哥特','gothic','f0ebf3','fcf7fc','44344e','6f367e','bea6ca','231e2b','332539','f1e7fa','dfa8eb',12,7],
+['中华','chinese','fff0dc','fffaef','613c30','a33938','e4bea0','342222','4b302b','ffe9d5','fab99e',12,6],
+['古典','classic','faf0e4','fffaf3','554236','83583d','dac0a5','2c2623','3d312a','f8ebde','e0bc92',15,8],
+['海军','navy','ebf5fa','f7fbff','294154','2f6185','a9c3d6','182636','283b4f','e2effb','a0cae8',21,9],
+['田园','country','f4f3df','fcf9e9','475437','5b713f','c1c69b','252d21','343e2c','ecf3d9','bbd288',29,17],
+['维多利亚','victorian','f7ecf7','fff9fe','594059','8c4b80','d7bad4','2e2331','453347','fce8fa','e5b2dc',22,11]];
+
+const picker = document.querySelector('#skin');
+const dark = document.querySelector('#dark');
+const tabs = '<span class="glyph" aria-label="搜索">⌕</span><span>位置</span><b class="current">服饰</b><span>套装</span><span>心愿</span>';
+const tools = (active, narrow) => `<span class="filter" aria-label="筛选"><i class="funnel"></i>${narrow ? '筛选' : ''}${active ? '<b class="badge">1</b>' : ''}</span><span class="glyph" aria-label="排序">⇅</span><span class="glyph" aria-label="展示方式">▦</span>`;
+const toolbar = (active, narrow = false) => narrow ? `<nav>${tabs}</nav><div class="tools">${tools(active, true)}</div>` : `<nav>${tabs}${tools(active, false)}</nav>`;
+const cards = (names, shoe = false) => `<div class="cards">${names.map(([name, label, fabric]) => `<article class="card"><div class="photo ${shoe ? 'shoe' : label.startsWith('全头假发') ? 'wig' : ''}" style="--fabric:${fabric}"></div><div><strong>${name}</strong><small>${label}</small><small>已拥有</small></div><aside aria-label="编辑">✎</aside></article>`).join('')}</div>`;
+const garments = [['晚星 JSK','JSK · 藏蓝','#324d69'],['月见草 OP','OP · 酒红','#813f4b'],['雾蓝旅人 SK','SK · 灰蓝','#48647a'],['绢花假发','全头假发 · 深棕','#665047']];
+const shoes = [['黑莓玛丽珍','玛丽珍鞋 · 黑色'],['午夜茶会鞋','茶会鞋 · 紫色']];
+const footer = '<div class="fab" aria-label="新增">＋</div><nav class="bottom"><b>首页</b><span>广场</span><span>穿搭</span><span>统计</span><span>个人</span></nav>';
+const summary = '<div class="summary"><span>鞋履 · 共 12 件</span><button>清除筛选</button></div>';
+const families = ['全部','服装','假发','袜装','鞋履','头饰与配饰','包袋','手持道具','品类待确认'];
+const sheet = `<div class="mask"></div><div class="sheet"><div class="handle"></div><h3>筛选服饰</h3><div class="group"><b>品类</b><div class="options">${families.map(name => `<span class="${name === '鞋履' ? 'selected' : ''}">${name}</span>`).join('')}</div><b>付款状态</b><div class="options"><span>待付款</span></div><div class="field">全部类型</div><div class="field">尺码</div><div class="field">全部位置</div></div><div class="actions"><button>重置</button><button class="primary">查看 12 件</button></div></div>`;
+document.querySelector('main').innerHTML = `<section><h2>默认浏览</h2><div class="phone">${toolbar(false)}${cards(garments)}${footer}</div></section><section><h2>320dp · 大字 · 已选鞋履</h2><div class="phone narrow">${toolbar(true,true)}${summary}${cards(shoes,true)}${footer}</div></section><section><h2>筛选展开</h2><div class="phone">${toolbar(true)}${cards(garments)}${footer}${sheet}</div></section>`;
+for (const [i, theme] of themes.entries()) picker.add(new Option(theme[0], i));
+picker.value = '3';
+function apply() {
+  const [,art,bg,card,ink,accent,edge,dbg,dcard,dink,daccent,frame,radius] = themes[picker.value];
+  const colors = dark.checked ? [dbg,dcard,dink,daccent,accent,dbg] : [bg,card,ink,accent,edge,'ffffff'];
+  const style = document.documentElement.style;
+  ['bg','card','ink','accent','edge','on'].forEach((name, i) => style.setProperty('--' + name, '#' + colors[i]));
+  style.setProperty('--art', 'url(../../../../app/src/main/res/drawable-nodpi/bg_art_' + art + '.png)');
+  style.setProperty('--frame', frame + 'px');
+  style.setProperty('--radius', radius + 'px');
+}
+picker.onchange = dark.onchange = apply;
+apply();
+</script>
+</html>

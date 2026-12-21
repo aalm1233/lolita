@@ -1,0 +1,13 @@
+{
+  "tag": "v2.78.12",
+  "name": "lolita-2.78.12.apk",
+  "attachment_id": 3692129,
+  "sha256": "d1fa11443f7c61bdde3205183957993fcc3c1af15b3749479d6f68c01a6903d2",
+  "bytes": 84054421,
+  "new_source_commit": "61d157e5cffa85d8fc44eda7f14255c32bf4dbc2",
+  "at_utc": "2026-12-21T06:44:36.030892+00:00",
+  "github_and_gitee_fresh_anonymous_full_downloads_verified": true,
+  "three_complete_local_copies_verified": true,
+  "http_status": 204,
+  "old_release_and_checksum_retained": true
+}

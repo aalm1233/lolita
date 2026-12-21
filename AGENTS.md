@@ -118,6 +118,7 @@
 
 - PINK HOUSE（`pink-house`）暂时从公开首页、店铺、动态、商品详情和增量快照隐藏。过滤仅在 API 读取层执行，原资料保留，旧 Android 增量缓存边界见 [广场 API](docs/square-lan-service.md)。
 - 2.79.9 广场完整目录校对：复用 `/v1/square/feed` 的单事务完整响应，在增量终页及同服务终页复查后原子提交可见范围。目录缓存保留全部原资料、ID及图片，浏览投影统一排除当前缺席的店铺、动态和商品，重新出现时恢复；旧缓存、失败、离线及地址切换兼容。私人 Room/备份/图片不变。设计与验证见 `docs/plans/2026-12-21-square-directory-visibility.md`。
+- 2.79.9／180正式交付：源码/标签 `61d157e5` 已普通推送master，50 JVM/16 去重设备方法、Debug及提交归档clean原签名Release通过。真实2.79.8覆盖两次启动与公网/断网广场筛选验证，78条PH动态/78商品及原图继续留档，当前公开16店；47张SQLite表、160件、155订单、629私有图和2份设置核对通过。双渠道同APK/校验匿名全量下载、SHA/HEAD、Gitee公开最高版本及实际App手动检查均通过；Gitee配额仅依持续授权清理最旧2.78.12 APK，核验旧附件双平台和3份本机副本完整保全。Room34/备份16/采集流程保持，0付费；回执`docs/square-directory-visibility-release-2.79.9-verification.json`。
 
 ### 广场公网 HTTPS（2.78.0）
 

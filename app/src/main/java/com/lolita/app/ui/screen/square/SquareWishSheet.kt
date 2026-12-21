@@ -28,9 +28,13 @@ import com.lolita.app.ui.theme.skin.icon.SkinIcon
 @Composable
 internal fun SquareWishSheet(c: SquareCatalog, vm: SquareViewModel) {
     val json by vm.multiChoices.collectAsState(); val grouped by vm.multiGrouped.collectAsState(); val busy by vm.busy.collectAsState()
-    val choices = remember(json) { vm.selectedWishes() }
-    val parts = remember(c, vm.eventId.value) { vm.browseParts() }
     val event = c.events.first { it.id == vm.eventId.value }
+    val parts = remember(c, event) { SquareBrowse.parts(c, event) }
+    val choices = remember(json, c, parts) { vm.selectedWishes().filter { choice ->
+        parts.firstOrNull { it.key == choice.key }?.let { part ->
+            runCatching { SquareBrowse.select(c, part, choice) }.isSuccess
+        } == true
+    } }
     val groups = remember(c, event) { vm.displayGroups(c, event) }
     var query by rememberSaveable { mutableStateOf("") }
     var expanded by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
@@ -143,7 +147,8 @@ internal fun SquareWishSheet(c: SquareCatalog, vm: SquareViewModel) {
 @Composable
 internal fun SquareWishDock(vm: SquareViewModel, onOpenItem: (Long) -> Unit, enabled: Boolean) {
     val wardrobe by vm.wardrobe.collectAsState(); val choices by vm.browseChoices.collectAsState(); val key by vm.browseKey.collectAsState()
-    val match = remember(wardrobe, choices, key, vm.eventId.value) { vm.currentWishMatch() }
+    val catalog by vm.catalog.collectAsState()
+    val match = remember(catalog, wardrobe, choices, key, vm.eventId.value) { vm.currentWishMatch() }
     val exact = wardrobe.items.firstOrNull { it.id in match.exact }
     Surface(color = MaterialTheme.colorScheme.surface) {
         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {

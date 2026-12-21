@@ -53,6 +53,7 @@ fun SquareScreen(onEditDraft:(String)->Unit,onOpenItem:(Long)->Unit,viewModel:Sq
     LaunchedEffect(message){message?.let { snack.showSnackbar(it);viewModel.clearMessage() }}
     LaunchedEffect(registration){registration?.let { r->viewModel.consumedRegistration();r.itemId?.let(onOpenItem)?:r.draftId?.let(onEditDraft) }}
     val event=catalog?.let { c -> c.events.find { it.id==eventId && SquareVisibility.event(c, it) } }
+    LaunchedEffect(catalog) { catalog?.let(viewModel::reconcileDirectory) }
     val reportDetailVisibility by rememberUpdatedState(onDetailVisibilityChanged)
     LaunchedEffect(event != null) { reportDetailVisibility(event != null) }
     DisposableEffect(Unit) { onDispose { reportDetailVisibility(false) } }

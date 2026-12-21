@@ -90,6 +90,9 @@ class SquareImageCacheTest {
                             val rows = if (after < revision) listOf(mapOf("seq" to revision, "catalog" to catalog())) else emptyList()
                             SquarePackage.gson.toJson(mapOf("serverId" to "cache-test", "cursor" to revision, "hasMore" to false, "changes" to rows)).toByteArray()
                         }
+                        route == "/v1/square/feed" -> SquarePackage.gson.toJson(mapOf(
+                            "shops" to catalog().shops, "events" to catalog().events, "products" to catalog().products
+                        )).toByteArray()
                         route.startsWith("/v1/images/") -> if (broken) "BAD".toByteArray() else photos[assets.indexOfFirst { route.startsWith("/v1/${it.path}?") }]
                         else -> error("Unexpected request: $route")
                     }

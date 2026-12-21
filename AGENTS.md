@@ -117,6 +117,7 @@
 - 网络目录允许未缓存图，使用独立数量/64MiB清单上限，不沿用ZIP600MiB总图上限；ZIP全图准入仍严格，Room34/45实体/备份16不变。设计与原生七皮肤浅暗/320dp两倍字/IME见 `docs/plans/2026-11-06-square-lan-service.md`；操作说明见 `docs/square-lan-service.md`。本轮仅内网，花生壳未接入；不新建未指定的采集调度。
 
 - PINK HOUSE（`pink-house`）暂时从公开首页、店铺、动态、商品详情和增量快照隐藏。过滤仅在 API 读取层执行，原资料保留，旧 Android 增量缓存边界见 [广场 API](docs/square-lan-service.md)。
+- 2.79.9 广场完整目录校对：复用 `/v1/square/feed` 的单事务完整响应，在增量终页及同服务终页复查后原子提交可见范围。目录缓存保留全部原资料、ID及图片，浏览投影统一排除当前缺席的店铺、动态和商品，重新出现时恢复；旧缓存、失败、离线及地址切换兼容。私人 Room/备份/图片不变。设计与验证见 `docs/plans/2026-12-21-square-directory-visibility.md`。
 
 ### 广场公网 HTTPS（2.78.0）
 

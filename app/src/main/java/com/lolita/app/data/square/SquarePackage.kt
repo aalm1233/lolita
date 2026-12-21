@@ -64,8 +64,10 @@ object SquarePackage {
     private val idPattern = Regex("[A-Za-z0-9_-]{1,100}")
     val gson = Gson()
 
-    fun decode(json: String, network: Boolean = false): SquareCatalog {
-        val root = JsonParser.parseString(json).asJsonObject
+    fun decode(json: String, network: Boolean = false): SquareCatalog =
+        decode(JsonParser.parseString(json).asJsonObject, network)
+
+    internal fun decode(root: JsonObject, network: Boolean): SquareCatalog {
         require(root.keySet().all { it in setOf("format","schemaVersion","packageId","revision","title","capturedAt","shops","events","products","assets") }) { "资料包有未支持的字段，请更新应用" }
         require(root["format"]?.asString == "lolita.square" && root["schemaVersion"]?.asBigDecimal?.intValueExact() == 1) { "这不是支持的广场资料包，请选择广场ZIP" }
         // Older v1 catalogs can omit descriptive text or store explicit JSON null.

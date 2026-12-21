@@ -38,6 +38,8 @@ class SquareRepository(private val context: Context, private val database: Lolit
     // JsonObject info may contain explicit nulls: retain them across cache restarts.
     private val cacheGson=com.google.gson.GsonBuilder().serializeNulls().create()
     private var loaded=false
+    @Volatile private var archive: SquareCatalog? = null
+    private var directory: SquareDirectory? = null
     @Volatile private var cacheGeneration=0L
     private val addWish = com.lolita.app.domain.usecase.AddSquareWishUseCase(context, database)
     val wardrobe = kotlinx.coroutines.flow.combine(database.itemDao().getAllItems(), database.orderImportDao().observeSquareSources(), database.itemDraftDao().observeDrafts()) { items, sources, drafts -> SquareWishWardrobe(items, sources, drafts) }
@@ -76,10 +78,13 @@ class SquareRepository(private val context: Context, private val database: Lolit
         // Only interrupted temporary imports; published image blobs are never swept here.
         root.listFiles()?.filter { it.name.startsWith("pending-") || it.name.startsWith("input-") }?.forEach { it.deleteRecursively() }
         if(File(root,"catalog.json").exists()) {
-            val c=index.openRead().bufferedReader().use { SquarePackage.decode(it.readText(),network=true) }
+            val cache = index.openRead().bufferedReader().use { com.google.gson.JsonParser.parseReader(it).asJsonObject }
+            directory = cache.remove("directoryVisibility")?.let { cacheGson.fromJson(it, SquareDirectory::class.java) }
+            val c = SquarePackage.decode(cache, network=true)
             // Remote catalogs deliberately contain not-yet-downloaded images.
             require(networkState.baseFile.exists() || c.assets.all { File(root,it.path).isFile }) { "广场图片缺失，请重新导入资料包" }
-            _catalog.value=c
+            archive = c
+            _catalog.value = directory?.project(c) ?: c
         }
         loaded=true
     } }
@@ -102,6 +107,7 @@ class SquareRepository(private val context: Context, private val database: Lolit
         val out=serviceConfig.startWrite()
         try { out.write(SquarePackage.gson.toJson(mapOf("url" to url)).toByteArray());serviceConfig.finishWrite(out) }
         catch(t:Throwable){serviceConfig.failWrite(out);throw t}
+        if (_serviceUrl.value != url) cacheGeneration += 1
         _serviceUrl.value=url
     } }
 
@@ -115,6 +121,8 @@ class SquareRepository(private val context: Context, private val database: Lolit
                 val old=File(context.filesDir,"square-discarded-${UUID.randomUUID()}")
                 require(!root.exists() || root.renameTo(old)) { "广场资料未清空，请检查存储空间后重试" }
                 cacheGeneration+=1
+                archive = null
+                directory = null
                 _catalog.value=null
                 loaded=true
                 _imageEpoch.value+=1
@@ -144,34 +152,75 @@ class SquareRepository(private val context: Context, private val database: Lolit
                     }
                 }.getOrDefault(0L)
             }
-            // Bound each visit; the persisted cursor resumes a large backlog on the next refresh.
+            // Bound each visit; the persisted cursor resumes a large backlog next time.
+            // The directory may contain restored records whose old change sequence was
+            // previously skipped. Replay once from zero if those records are missing.
+            var replayed = cursor == 0L
             repeat(100) {
                 currentCoroutineContext().ensureActive()
                 val page=client.changes(base,cursor)
                 require(page.serverId==server)
                 val active=gate.withLock {
                     if(_serviceUrl.value!=base || cacheGeneration!=generation)return@withLock false
-                    var merged=_catalog.value
+                    var merged=archive
                     page.changes.forEach { merged=SquarePackage.merge(merged,it.catalog,network=true) }
                     if(merged!=null && page.changes.isNotEmpty()) {
-                        // Marker first allows crash recovery of a metadata-only catalog. Cursor zero
-                        // forces replay if the process dies before both atomic files are durable.
                         writeNetworkState(base,server,0,"")
-                        val output=index.startWrite()
-                        try {output.write(cacheGson.toJson(merged).toByteArray(Charsets.UTF_8));index.finishWrite(output)}
-                        catch(t:Throwable){index.failWrite(output);throw t}
-                        _catalog.value=merged
+                        writeCache(merged!!, directory)
                     }
                     if(merged!=null)writeNetworkState(base,server,page.cursor,digest(index.baseFile))
                     true
                 }
-                if(!active || !page.hasMore)return@withContext
-                cursor=page.cursor
+                if (!active) return@withContext
+                cursor = page.cursor
+                if (page.hasMore) return@repeat
+
+                val complete = client.directory(base, server, cursor)
+                // The feed has no pagination and is read in one server transaction.
+                // Bracket it with terminal change pages for the same service/cursor.
+                val confirmed = client.changes(base, cursor)
+                require(confirmed.serverId == server && confirmed.cursor == cursor &&
+                    !confirmed.hasMore && confirmed.changes.isEmpty())
+                val missing = gate.withLock {
+                    if (_serviceUrl.value != base || cacheGeneration != generation) return@withContext
+                    val previous = directory
+                    require(previous == null || previous.serverId != server || cursor >= previous.cursor)
+                    if (!complete.isCoveredBy(archive)) return@withLock true
+                    archive?.let { current ->
+                        if (complete != previous) {
+                            writeNetworkState(base, server, 0, "")
+                            writeCache(current, complete)
+                            writeNetworkState(base, server, cursor, digest(index.baseFile))
+                        }
+                    }
+                    false
+                }
+                if (!missing || replayed) return@withContext
+                cursor = 0L
+                replayed = true
             }
         } catch(e:CancellationException){throw e}
         catch(e:Exception){android.util.Log.w("SquareNetwork","Catalog refresh skipped (${e.javaClass.simpleName})")}
         finally {_imageEpoch.value+=1;refreshGate.unlock()}
     }
+    private fun writeCache(c: SquareCatalog, visibility: SquareDirectory?) {
+        val root = cacheGson.toJsonTree(c).asJsonObject
+        visibility?.let { root.add("directoryVisibility", cacheGson.toJsonTree(it)) }
+        val output = index.startWrite()
+        try {
+            val writer = output.bufferedWriter(Charsets.UTF_8)
+            cacheGson.toJson(root, writer)
+            writer.flush()
+            index.finishWrite(output)
+        } catch (t: Throwable) {
+            index.failWrite(output)
+            throw t
+        }
+        archive = c
+        directory = visibility
+        _catalog.value = visibility?.project(c) ?: c
+    }
+
     private fun digest(file:File):String {
         val hash=MessageDigest.getInstance("SHA-256")
         file.inputStream().use { input->val bytes=ByteArray(65536);while(true){val n=input.read(bytes);if(n<0)break;hash.update(bytes,0,n)} }
@@ -185,7 +234,7 @@ class SquareRepository(private val context: Context, private val database: Lolit
     suspend fun fetchImage(path:String,thumbnail:Boolean):File=withContext(Dispatchers.IO) {
         require(path.matches(Regex("images/[a-f0-9]{64}\\.(jpg|jpeg|png|webp)")))
         imageLocks[(path.hashCode() and Int.MAX_VALUE)%imageLocks.size].withLock {
-            val asset=_catalog.value?.assets?.firstOrNull { it.path==path } ?: throw SquareNetworkException()
+            val asset=archive?.assets?.firstOrNull { it.path==path } ?: throw SquareNetworkException()
             val original=File(root,path)
             if(original.isFile && original.length()==asset.bytes && digest(original)==asset.sha256)return@withLock original
             val dest=if(thumbnail)File(root,"thumbnails/${asset.sha256}.webp")else original
@@ -223,7 +272,7 @@ class SquareRepository(private val context: Context, private val database: Lolit
                 BitmapFactory.decodeFile(file.absolutePath,options)
                 require(options.outWidth==a.width && options.outHeight==a.height && options.outMimeType in setOf("image/jpeg","image/png","image/webp")) { "图片无法完整识别，请重新获取资料包" }
             }
-            SquarePackage.merge(_catalog.value,c,network=true) // Conflict checks happen before the preview's commit button.
+            SquarePackage.merge(archive,c,network=true) // Conflict checks happen before the preview's commit button.
             Preview(c,stage)
         } catch(t:Throwable) { stage.deleteRecursively();throw t } finally { input.delete() }
     } }
@@ -232,17 +281,15 @@ class SquareRepository(private val context: Context, private val database: Lolit
 
     suspend fun apply(preview:Preview)=withContext(NonCancellable + Dispatchers.IO) { gate.withLock {
         require(preview.stage.isDirectory) { "预览已失效，请重新选择资料包" }
-        val merged=SquarePackage.merge(_catalog.value,preview.catalog,network=true)
+        val merged=SquarePackage.merge(archive,preview.catalog,network=true)
         preview.catalog.assets.forEach { asset ->
             val dest=File(root,asset.path);dest.parentFile!!.mkdirs()
             // Replace only verified content-addressed blobs, so a reimport repairs missing/corrupt files.
             val source=File(preview.stage,asset.path)
             require(source.renameTo(dest)) { "保存广场图片失败，请检查存储空间后重试" }
         }
-        val output=index.startWrite()
-        try { output.write(cacheGson.toJson(merged).toByteArray(Charsets.UTF_8));index.finishWrite(output) }
-        catch(t:Throwable){index.failWrite(output);throw t}
-        _catalog.value=merged
+        writeCache(merged, directory)
+        cacheGeneration += 1
         preview.stage.deleteRecursively()
     } }
 

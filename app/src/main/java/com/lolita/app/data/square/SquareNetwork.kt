@@ -57,6 +57,7 @@ class SquareNetworkClient {
                 val n = input.read(buffer); if (n < 0) break
                 count += n; require(count <= max); out.write(buffer, 0, n)
             }
+            require(c.contentLengthLong < 0 || count == c.contentLengthLong)
             out.toByteArray()
         }
     }
@@ -82,6 +83,9 @@ class SquareNetworkClient {
             rows.all { it.seq > after } && cursor == (rows.lastOrNull()?.seq ?: after) && (!hasMore || rows.isNotEmpty()))
         return SquareChangePage(root["serverId"].asString, cursor, hasMore, rows)
     }
+    internal suspend fun directory(base: String, serverId: String, cursor: Long): SquareDirectory =
+        SquareDirectory.fromFeed(json(base, "/v1/square/feed"), serverId, cursor)
+
     suspend fun image(base: String, asset: SquareAsset, thumbnail: Boolean, destination: File): File = withContext(Dispatchers.IO) {
         require(asset.path.matches(Regex("images/[a-f0-9]{64}\\.(jpg|jpeg|png|webp)")))
         val c = connection(base, "/v1/" + asset.path + if (thumbnail) "?variant=thumbnail" else "?variant=original")

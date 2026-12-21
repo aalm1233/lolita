@@ -63,7 +63,9 @@ class SquareViewModel(private val repository:SquareRepository=AppModule.squareRe
         val c=catalog.value?:return null;val part=currentBrowsePart()?:return null
         val choice = choices(browseChoices.value).firstOrNull { it.key == part.key }
             ?: SquareBrowseChoice(part.key, SquareBrowse.colors(c, part).firstOrNull().orEmpty())
-        return displayGroup(c, part.key)?.variantFor(choice)?.choice ?: choice
+        val candidate = displayGroup(c, part.key)?.variantFor(choice)?.choice ?: choice
+        return if (runCatching { SquareBrowse.select(c, part, candidate) }.isSuccess) candidate
+        else SquareBrowseChoice(part.key, SquareBrowse.colors(c, part).firstOrNull().orEmpty())
     }
     fun currentBrowseSelection():SquareBrowseSelection? {
         val c=catalog.value?:return null;val part=currentBrowsePart()?:return null;val choice=currentBrowseChoice()?:return null
@@ -241,6 +243,34 @@ class SquareViewModel(private val repository:SquareRepository=AppModule.squareRe
     private val _registration=MutableStateFlow<SquareRepository.Registration?>(null)
     val registration=_registration.asStateFlow()
     init { work { repository.load() };viewModelScope.launch { repository.refreshSilently() } }
+    fun reconcileDirectory(c: SquareCatalog) {
+        if (shop.value.isNotEmpty() && c.shops.none { it.id == shop.value }) set("shop", "")
+        val id = eventId.value ?: return
+        val event = c.events.firstOrNull { it.id == id && SquareVisibility.event(c, it) }
+        if (event == null) {
+            saved["square.event"] = null
+            saved["square.choosing"] = false
+            saved["square.multiOpen"] = false
+            return
+        }
+        // A partial event can lose one of its products while the detail is open.
+        val parts = SquareBrowse.parts(c, event).associateBy { it.key }
+        fun valid(choice: SquareBrowseChoice): Boolean = parts[choice.key]?.let {
+            runCatching { SquareBrowse.select(c, it, choice) }.isSuccess
+        } == true
+        val browse = choices(browseChoices.value)
+        val validBrowse = browse.filter(::valid)
+        if (validBrowse != browse) saved["square.browseChoices"] = SquarePackage.gson.toJson(validBrowse)
+        val selected = selectedWishes()
+        val validWishes = selected.filter(::valid)
+        if (validWishes != selected) saveWishChoices(validWishes)
+        if (choosing.value && skuKey.value != null && SquareVisibility.products(c, event).none { p ->
+                p.skus.any { it.key == skuKey.value }
+            }) {
+            saved["square.choosing"] = false
+            saved["square.sku"] = null
+        }
+    }
     fun image(path:String)=repository.image(path)
     fun thumbnail(path:String,epoch:Long)=repository.thumbnail(path,epoch)
     fun set(key:String,value:String) { saved["square.$key"]=value }
